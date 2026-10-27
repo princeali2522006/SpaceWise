@@ -234,6 +234,7 @@ def scan_folders(
 
     report_progress(force=True)
     valid_roots: list[str] = []
+    pending: list[str] = []
     for root_path in roots:
         check_cancelled()
         io_root = _extended_path(root_path)

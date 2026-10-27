@@ -17,6 +17,91 @@ from core.scanner import (
 
 
 class ScanFolderTests(unittest.TestCase):
+    def test_invalid_root_coverage_and_final_progress(self) -> None:
+        for scenario in ("missing", "inaccessible", "reparse", "mixed"):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temporary:
+                base = Path(temporary)
+                missing = base / "missing"
+                blocked = base / "blocked"
+                linked = base / "linked"
+                valid = base / "valid"
+                for folder in (blocked, linked, valid):
+                    folder.mkdir()
+                (valid / "notes.txt").write_bytes(b"visible")
+                (linked / "excluded.txt").write_bytes(b"excluded")
+                linked_identity = linked.stat().st_ino
+                original_lstat = os.lstat
+
+                def lstat(path, *args, **kwargs):
+                    if os.path.basename(os.fspath(path)) == "blocked":
+                        raise PermissionError("access denied")
+                    return original_lstat(path, *args, **kwargs)
+
+                roots = {
+                    "missing": (missing, missing / "also-missing"),
+                    "inaccessible": (blocked,),
+                    "reparse": (linked,),
+                    "mixed": (missing, blocked, linked, valid),
+                }[scenario]
+                messages: list[ScanProgress] = []
+                with (
+                    patch("core.scanner.os.lstat", side_effect=lstat),
+                    patch(
+                        "core.scanner._is_reparse_stat",
+                        side_effect=lambda metadata: (
+                            metadata.st_ino == linked_identity or _is_reparse_stat(metadata)
+                        ),
+                    ),
+                ):
+                    result = scan_folders(
+                        roots,
+                        scan_scope="Scan My Files",
+                        strict_roots=False,
+                        progress_callback=messages.append,
+                    )
+
+                mixed = scenario == "mixed"
+                expected_inaccessible = {"missing": 2, "inaccessible": 1, "reparse": 0, "mixed": 2}[scenario]
+                self.assertEqual(result.inaccessible_items, expected_inaccessible)
+                self.assertEqual(result.inaccessible_directories, expected_inaccessible)
+                self.assertEqual(result.skipped_directories, int(scenario in ("reparse", "mixed")))
+                self.assertEqual(result.skipped_files, 0)
+                self.assertEqual(result.hard_link_paths, 0)
+                self.assertEqual(result.scan_roots, (str(valid),) if mixed else ())
+                self.assertEqual(result.requested_roots, tuple(map(str, roots)))
+                self.assertEqual(result.total_size, 7 if mixed else 0)
+                self.assertEqual([file.path for file in result.files], [str(valid / "notes.txt")] if mixed else [])
+                self.assertEqual(result.subfolders, ())
+                self.assertEqual(result.subfolder_count, 0)
+                if mixed:
+                    self.assertEqual([(item.name, item.size, item.file_count) for item in result.categories], [("Documents", 7, 1)])
+                    self.assertEqual(result.largest_files, result.files)
+                else:
+                    self.assertEqual(result.categories, ())
+                    self.assertEqual(result.largest_files, ())
+                self.assertGreaterEqual(len(messages), 2)
+                self.assertEqual(messages[0].files_scanned, 0)
+                self.assertEqual(messages[-1].files_scanned, int(mixed))
+                self.assertEqual(messages[-1].current_directory, str(valid) if mixed else "")
+                self.assertEqual(messages[-1].backend_label, result.scanner_backend)
+                self.assertGreaterEqual(messages[-1].elapsed_seconds, messages[0].elapsed_seconds)
+
+    def test_strict_invalid_roots_still_raise(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with self.assertRaisesRegex(OSError, "Cannot access the selected folder"):
+                scan_folder(root / "missing")
+            with patch("core.scanner.os.lstat", side_effect=PermissionError("access denied")):
+                with self.assertRaisesRegex(OSError, "Cannot access the selected folder"):
+                    scan_folder(root)
+            with patch("core.scanner._is_reparse_stat", return_value=True):
+                with self.assertRaisesRegex(OSError, "link or junction"):
+                    scan_folder(root)
+            regular_file = root / "file.txt"
+            regular_file.write_bytes(b"sample")
+            with self.assertRaises(NotADirectoryError):
+                scan_folder(regular_file)
+
     def test_totals_categories_and_immediate_subfolders(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
