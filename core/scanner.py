@@ -274,6 +274,12 @@ def scan_folders(
             report_progress(current_directory=current)
 
             with entries:
+                # Every file in this directory belongs to the same immediate
+                # subfolder of this root. Resolve it once, rather than per file.
+                current_folder_key = None
+                if current != io_root:
+                    folder_name = Path(os.path.relpath(current, io_root)).parts[0]
+                    current_folder_key = _path_key(os.path.join(io_root, folder_name))
                 try:
                     for entry in entries:
                         check_cancelled()
@@ -307,9 +313,7 @@ def scan_folders(
                                     record_skipped_directory(entry.path)
                                     continue
                                 pending.append(entry.path)
-                                relative_path = os.path.relpath(entry.path, io_root)
-                                parts = Path(relative_path).parts
-                                if len(parts) == 1:
+                                if current == io_root:
                                     folder_key = _path_key(entry.path)
                                     folders_size.setdefault(folder_key, 0)
                                     folders_count.setdefault(folder_key, 0)
@@ -345,14 +349,10 @@ def scan_folders(
                             categories_size[category] += file_stat.st_size
                             categories_count[category] += 1
 
-                            relative_path = os.path.relpath(entry.path, io_root)
-                            path_parts = Path(relative_path).parts
-                            if len(path_parts) > 1:
-                                immediate_path = os.path.join(io_root, path_parts[0])
-                                folder_key = _path_key(immediate_path)
-                                folders_size[folder_key] += file_stat.st_size
-                                folders_count[folder_key] += 1
-                                folders_name.setdefault(folder_key, path_parts[0])
+                            if current_folder_key is not None:
+                                folders_size[current_folder_key] += file_stat.st_size
+                                folders_count[current_folder_key] += 1
+                                folders_name.setdefault(current_folder_key, folder_name)
                             if len(files) % 128 == 0:
                                 report_progress()
                         except OSError:

@@ -280,6 +280,44 @@ class ScanFolderTests(unittest.TestCase):
         self.assertLess(len(messages), 20)
         self.assertEqual(len(result.files), 300)
 
+    def test_subfolder_accounting_preserves_overlapping_root_order(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            child = root / "Documents"
+            nested = child / "nested"
+            nested.mkdir(parents=True)
+            (root / "root.bin").write_bytes(b"r")
+            (child / "direct.txt").write_bytes(b"dd")
+            (nested / "deep.txt").write_bytes(b"nnn")
+            for roots, expected in (
+                ((root, child), {"Documents": (5, 2)}),
+                ((child, root), {"nested": (3, 1), "Documents": (0, 0)}),
+            ):
+                with self.subTest(roots=roots):
+                    result = scan_folders(roots, scan_scope="Scan My Files")
+                    self.assertEqual(len(result.files), 3)
+                    self.assertEqual(result.total_size, 6)
+                    self.assertEqual(result.scan_roots, tuple(map(str, roots)))
+                    self.assertEqual({folder.name: (folder.size, folder.file_count)
+                                      for folder in result.subfolders}, expected)
+
+    def test_disjoint_roots_keep_same_named_subfolder_totals_separate(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            roots = tuple(Path(temporary) / name for name in ("first", "second"))
+            for size, root in enumerate(roots, 1):
+                nested = root / "shared" / "deeper"
+                nested.mkdir(parents=True)
+                (nested / "notes.txt").write_bytes(b"x" * size)
+                (root / "root.bin").write_bytes(b"rrr")
+            result = scan_folders(roots, scan_scope="Scan My Files")
+            self.assertEqual(len(result.files), 4)
+            self.assertEqual(result.total_size, 9)
+            self.assertEqual({folder.path: (folder.size, folder.file_count)
+                              for folder in result.subfolders}, {
+                                  os.path.normcase(str(root / "shared")): (size, 1)
+                                  for size, root in enumerate(roots, 1)
+                              })
+
     def test_hard_link_paths_are_counted_logically_and_reported_separately(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
