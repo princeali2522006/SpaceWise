@@ -1,0 +1,29 @@
+{
+  "note": "One rapid synthetic burst, offscreen Qt with event processing; not an end-to-end analysis speedup. Timer latency is 100 ms.",
+  "results": {
+    "direct": {
+      "received_updates": 200,
+      "applied_updates": 200,
+      "dispatch_and_paint_ms": {
+        "median": 0.597550009842962,
+        "minimum": 0.48260000767186284,
+        "maximum": 2.0995000086259097,
+        "total": 134.61210008244962
+      },
+      "set_progress_cpu_wall_ms": 3.647500096121803,
+      "settle_including_intentional_wait_ms": 141.34180001565255
+    },
+    "coalesced": {
+      "received_updates": 200,
+      "applied_updates": 1,
+      "dispatch_and_paint_ms": {
+        "median": 0.001800013706088066,
+        "minimum": 0.0016999838408082724,
+        "maximum": 0.3609999839682132,
+        "total": 0.738299946533516
+      },
+      "set_progress_cpu_wall_ms": 0.10999999358318746,
+      "settle_including_intentional_wait_ms": 141.01589997881092
+    }
+  }
+}

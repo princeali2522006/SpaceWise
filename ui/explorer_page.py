@@ -11,29 +11,34 @@ from PySide6.QtCore import (
     QModelIndex,
     QPoint,
     QProcess,
+    QLocale,
     QTimer,
     Qt,
     QSortFilterProxyModel,
     Signal,
     QUrl,
 )
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QDoubleValidator
 from PySide6.QtWidgets import (
-    QComboBox,
     QHeaderView,
     QHBoxLayout,
-    QLabel,
     QLineEdit,
     QMenu,
-    QMessageBox,
+    QPushButton,
     QTableView,
     QVBoxLayout,
     QWidget,
 )
 
+from ui.components import SelectionCombo as QComboBox
+from ui.components import category_icon
+from ui.design import CATEGORY_COLORS
+from ui.components import PlainLabel as QLabel, MessageBox as QMessageBox, PageHeader, page_layout, configure_table
+
 from core.discovery import discover_user_folders
 from core.scanner import ScanProgress, ScanResult, ScannedFile
 from ui.activity_panel import ActivityPanel
+from ui.size_input import format_large_threshold, parse_minimum_size, format_minimum_number
 from ui.formatting import format_scan_time, format_size
 
 
@@ -47,6 +52,17 @@ def _normalized_path(path: str) -> str:
 _FILTER_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="spacewise-filter")
 
 
+def _size_and_folder_rows(files, minimum_size, containing_folder, cancel_event):
+    for row, file in enumerate(files):
+        if row % 1024 == 0 and cancel_event.is_set():
+            return
+        if file.size < minimum_size:
+            continue
+        if containing_folder and _normalized_path(os.path.dirname(file.path)) != containing_folder:
+            continue
+        yield row, file
+
+
 def _filter_file_rows(
     files: tuple[ScannedFile, ...],
     personal_roots: tuple[str, ...],
@@ -56,6 +72,8 @@ def _filter_file_rows(
     sort_column: int,
     descending: bool,
     cancel_event: Event,
+    minimum_size: int = 0,
+    containing_folder: str = "",
 ) -> tuple[int, ...] | None:
     folded_query = query.casefold()
     if personal_only and not personal_roots:
@@ -65,7 +83,10 @@ def _filter_file_rows(
         root if root.endswith(os.sep) else root + os.sep for root in normalized_roots
     )
     matching_rows: list[int] = []
-    for row, file in enumerate(files):
+    # Leave the established hot loop unchanged when optional new filters are off.
+    indexed_files = (_size_and_folder_rows(files, minimum_size, containing_folder, cancel_event)
+                     if minimum_size or containing_folder else enumerate(files))
+    for row, file in indexed_files:
         if row % 1024 == 0 and cancel_event.is_set():
             return None
         if category and file.category != category:
@@ -81,6 +102,8 @@ def _filter_file_rows(
                 continue
         matching_rows.append(row)
 
+    if cancel_event.is_set():
+        return None
     sort_keys = (
         lambda file: file.name.casefold(),
         lambda file: file.size,
@@ -125,6 +148,10 @@ class ScannedFilesModel(QAbstractTableModel):
             return None
         file = self.file_at(index.row())
         values = (file.name, format_size(file.size), file.category, file.path)
+        if role == Qt.ItemDataRole.DecorationRole and index.column() == 2 and file.category in CATEGORY_COLORS:
+            return category_icon(CATEGORY_COLORS[file.category])
+        if role == Qt.ItemDataRole.TextAlignmentRole and index.column() == 1:
+            return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         if role == Qt.ItemDataRole.DisplayRole:
             return values[index.column()]
         if role == Qt.ItemDataRole.ToolTipRole:
@@ -174,40 +201,83 @@ class ExplorerPage(QWidget):
         self._filter_future: Future[tuple[int, ...] | None] | None = None
         self._filter_future_generation = 0
         self._search_confirmation_pending = False
+        self.minimum_size = 0
+        self.containing_folder = ""
         self._sort_column = 0
         self._sort_order = Qt.SortOrder.AscendingOrder
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(30, 26, 30, 26)
-        layout.setSpacing(16)
+        layout = page_layout(self)
 
-        header = QHBoxLayout()
-        title_stack = QVBoxLayout()
-        title_stack.setSpacing(3)
-        title = QLabel("Explorer")
-        title.setObjectName("pageTitle")
-        subtitle = QLabel("Browse the files from your most recent scan.")
-        subtitle.setObjectName("mutedText")
-        title_stack.addWidget(title)
-        title_stack.addWidget(subtitle)
-        header.addLayout(title_stack)
-        header.addStretch()
+        layout.addWidget(PageHeader("Explorer", "Search and inspect files in your completed scan."))
+        search_row = QHBoxLayout()
         self.search_input = QLineEdit()
         self.search_input.setObjectName("searchInput")
         self.search_input.setPlaceholderText("Search filenames…")
+        self.search_input.setAccessibleName("Search filenames")
+        self.search_input.setToolTip("Matches filename text only, not file contents or full paths. Results update as you type; Enter confirms the count.")
         self.search_input.setClearButtonEnabled(True)
-        self.search_input.setMinimumWidth(230)
+        search_row.addWidget(self.search_input, 1)
+        self.reset_button = QPushButton("Reset filters")
+        self.reset_button.setObjectName("secondaryButton")
+        self.reset_button.clicked.connect(self.reset_filters)
+        search_row.addWidget(self.reset_button)
+        layout.addLayout(search_row)
+        filters = QHBoxLayout()
+        category_label = QLabel("Category")
+        filters.addWidget(category_label)
         self.filter_combo = QComboBox()
-        self.filter_combo.setMinimumWidth(160)
+        self.filter_combo.setAccessibleName("Category")
+        self.filter_combo.setToolTip("Filter scanned files by extension-based category.")
+        category_label.setBuddy(self.filter_combo)
+        filters.addWidget(self.filter_combo, 1)
+        scope_label = QLabel("Location")
+        filters.addWidget(scope_label)
         self.file_scope_combo = QComboBox()
         self.file_scope_combo.addItems(("All files", "Personal files"))
-        self.file_scope_combo.setMinimumWidth(145)
-        header.addWidget(self.search_input)
-        header.addWidget(self.filter_combo)
-        header.addWidget(self.file_scope_combo)
-        layout.addLayout(header)
+        self.file_scope_combo.setAccessibleName("Scanned location filter")
+        self.file_scope_combo.setToolTip("All files means all scanned paths. Personal files means scanned paths within Windows Desktop, Downloads, Documents, Pictures, Videos or Music folders. No new scan is started.")
+        scope_label.setBuddy(self.file_scope_combo)
+        filters.addWidget(self.file_scope_combo, 1)
+        layout.addLayout(filters)
+        size_row = QHBoxLayout()
+        size_row.addWidget(QLabel("Minimum size"))
+        self.size_input = QLineEdit()
+        self.size_input.setMaxLength(64)
+        self.size_input.setPlaceholderText("Any size")
+        self.size_input.setAccessibleName("Minimum file size, at least")
+        self.size_input.setClearButtonEnabled(True)
+        validator = QDoubleValidator(0, 102400000, 30, self.size_input)
+        validator.setNotation(QDoubleValidator.Notation.StandardNotation)
+        validator.setLocale(QLocale.c())
+        self.size_input.setValidator(validator)
+        self.size_input.setToolTip("Files must be at least this logical size. Enter a number, choose MB or GB. Clear or enter zero for Any size; positive minimum is 1 MB.")
+        self.size_input.setMaximumWidth(144)
+        self.size_input.editingFinished.connect(self._commit_size)
+        self.size_input.textChanged.connect(self._clear_size_if_empty)
+        size_row.addWidget(self.size_input)
+        self.size_unit = QComboBox()
+        self.size_unit.addItems(("MB", "GB"))
+        self.size_unit.setAccessibleName("Minimum size unit")
+        self.size_unit.setToolTip("Size unit. Switching MB/GB preserves the current threshold exactly.")
+        self.size_unit.setFixedWidth(96)
+        self._size_display_unit = "MB"
+        self.size_unit.currentTextChanged.connect(self._change_size_unit)
+        size_row.addWidget(self.size_unit)
+        size_row.addStretch()
+        self.copy_path_button = QPushButton("Copy path")
+        self.copy_path_button.clicked.connect(self._copy_selected_path)
+        self.reveal_button = QPushButton("Show in Explorer")
+        self.reveal_button.clicked.connect(self._reveal_selected)
+        size_row.addWidget(self.copy_path_button)
+        size_row.addWidget(self.reveal_button)
+        layout.addLayout(size_row)
+        self.filter_status = QLabel()
+        self.filter_status.setObjectName("mutedText")
+        self.filter_status.setWordWrap(True)
+        layout.addWidget(self.filter_status)
 
-        self.path_label = QLabel("No scan yet — choose a folder on the Dashboard and scan it.")
+        self.path_label = QLabel("No scan yet — choose a folder on Overview and scan it.")
         self.path_label.setObjectName("pathBanner")
+        self.path_label.setWordWrap(True)
         self.path_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.path_label)
         self.search_feedback_label = QLabel()
@@ -217,6 +287,7 @@ class ExplorerPage(QWidget):
         layout.addWidget(self.search_feedback_label)
         self.scan_status_label = QLabel()
         self.scan_status_label.setObjectName("scanStatus")
+        self.scan_status_label.setWordWrap(True)
         self.scan_status_label.hide()
         layout.addWidget(self.scan_status_label)
         self.activity_panel = ActivityPanel("Cancel Scan")
@@ -253,7 +324,11 @@ class ExplorerPage(QWidget):
         self.table.horizontalHeader().sectionClicked.connect(self._sort_by_column)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._show_context_menu)
+        configure_table(self.table)
+        self.table.selectionModel().currentChanged.connect(self._update_path_actions)
+        self.table.doubleClicked.connect(lambda _index: self._reveal_selected())
         layout.addWidget(self.table, 1)
+        self._update_path_actions()
 
         self.search_input.textChanged.connect(self._populate_table)
         self.search_input.returnPressed.connect(self._handle_search_return)
@@ -265,7 +340,8 @@ class ExplorerPage(QWidget):
         self.file_model.set_files(())
         self.table.setEnabled(False)
         self.last_scan_root = None
-        self.path_label.setText("No scan yet — choose a folder on the Dashboard and scan it.")
+        self.path_label.setText("No scan yet — choose a folder on Overview and scan it.")
+        self._populate_table()
 
     def set_result(
         self,
@@ -311,7 +387,11 @@ class ExplorerPage(QWidget):
         self.filter_combo.blockSignals(True)
         self.filter_combo.clear()
         self.filter_combo.addItem("All categories")
-        self.filter_combo.addItems(category.name for category in result.categories)
+        for category in result.categories:
+            if category.name in CATEGORY_COLORS:
+                self.filter_combo.addItem(category_icon(CATEGORY_COLORS[category.name]), category.name)
+            else:
+                self.filter_combo.addItem(category.name)
         previous_index = self.filter_combo.findText(previous_category)
         if previous_index >= 0:
             self.filter_combo.setCurrentIndex(previous_index)
@@ -435,6 +515,8 @@ class ExplorerPage(QWidget):
             self._filter_cancel_event = None
             self._filter_future = None
             self._filter_timer.stop()
+            self._show_filter_status()
+            self._update_path_actions()
             return
 
         cancel_event = Event()
@@ -450,7 +532,10 @@ class ExplorerPage(QWidget):
             self._sort_column,
             self._sort_order == Qt.SortOrder.DescendingOrder,
             cancel_event,
+            self.minimum_size,
+            self.containing_folder,
         )
+        self.filter_status.setText("Updating results…")
         self._filter_timer.start()
 
     def _sort_by_column(self, column: int) -> None:
@@ -481,6 +566,108 @@ class ExplorerPage(QWidget):
         if rows is not None:
             self.file_model.set_visible_rows(rows)
         self._applied_filter_generation = generation
+        self._show_filter_status()
+        self._update_path_actions()
+        if self._search_confirmation_pending:
+            self._show_search_count(self.search_input.text().strip(), self.file_model.rowCount())
+            self._search_confirmation_pending = False
+
+    def _show_filter_status(self):
+        active = []
+        if self.search_input.text().strip():
+            active.append("filename search")
+        if self.filter_combo.currentText() not in ("", "All categories"):
+            active.append(self.filter_combo.currentText())
+        if self.file_scope_combo.currentIndex() == 1:
+            active.append("Windows user folders")
+        if self.minimum_size:
+            active.append("size ≥ " + format_large_threshold(self.minimum_size))
+        if self.containing_folder:
+            active.append("folder: " + self.containing_folder)
+        count = self.file_model.rowCount()
+        text = f"{count:,} of {len(self.files):,} files"
+        if active:
+            text += " · Filters: " + ", ".join(active)
+        if self.files and count == 0:
+            text += " · No matches. Reset filters to see all scanned files."
+        self.filter_status.setText(text)
+        self.reset_button.setEnabled(bool(active))
+
+    def reset_filters(self):
+        self.minimum_size = 0
+        self.containing_folder = ""
+        self.size_input.clear()
+        self.size_unit.setCurrentText("MB")
+        self.search_input.clear()
+        self.filter_combo.setCurrentIndex(0)
+        self.file_scope_combo.setCurrentIndex(0)
+        self._populate_table()
+
+    def _commit_size(self):
+        try:
+            self.minimum_size = parse_minimum_size(self.size_input.text(), self._size_display_unit)
+        except ValueError as error:
+            self.filter_status.setText(str(error))
+            self.size_input.setText(format_minimum_number(self.minimum_size, self._size_display_unit))
+            return
+        self.size_input.setText(format_minimum_number(self.minimum_size, self._size_display_unit))
+        self._populate_table()
+
+    def _clear_size_if_empty(self, text):
+        if not text.strip() and self.minimum_size:
+            self.minimum_size = 0
+            self._populate_table()
+
+    def _change_size_unit(self, unit):
+        # Commit in the old unit first, including programmatic/keyboard changes.
+        try:
+            value = parse_minimum_size(self.size_input.text(), self._size_display_unit)
+        except ValueError as error:
+            self.filter_status.setText(str(error))
+            value = self.minimum_size
+        changed = value != self.minimum_size
+        self.minimum_size = value
+        self._size_display_unit = unit
+        self.size_input.setText(format_minimum_number(value, unit))
+        if changed:
+            self._populate_table()
+
+    def _selected_file(self):
+        index = self.table.currentIndex()
+        if not index.isValid():
+            return None
+        source = self.proxy_model.mapToSource(index)
+        return self.file_model.file_at(source.row()) if 0 <= source.row() < self.file_model.rowCount() else None
+
+    def closeEvent(self, event):
+        if self._filter_cancel_event is not None:
+            self._filter_cancel_event.set()
+        if self._filter_future is not None:
+            self._filter_future.cancel()
+        self._filter_generation += 1
+        self._filter_timer.stop()
+        super().closeEvent(event)
+
+    def _update_path_actions(self, *_args):
+        enabled = self._selected_file() is not None
+        self.copy_path_button.setEnabled(enabled)
+        self.reveal_button.setEnabled(enabled)
+
+    def _copy_selected_path(self):
+        from PySide6.QtWidgets import QApplication
+        file = self._selected_file()
+        if file is not None:
+            QApplication.clipboard().setText(file.path)
+            self.filter_status.setText("Full path copied to clipboard.")
+
+    def _reveal_selected(self):
+        file = self._selected_file()
+        if file is not None:
+            self.show_in_windows_explorer(file)
+
+    def _filter_to_folder(self, path):
+        self.containing_folder = _normalized_path(os.path.dirname(path))
+        self._populate_table()
 
     def _show_context_menu(self, position: QPoint) -> None:
         index = self.table.indexAt(position)
@@ -494,6 +681,8 @@ class ExplorerPage(QWidget):
         action.triggered.connect(
             lambda _checked=False, selected_file=file: self.show_in_windows_explorer(selected_file)
         )
+        menu.addAction("Copy full path", self._copy_selected_path)
+        menu.addAction("Filter to containing folder", lambda: self._filter_to_folder(file.path))
         menu.popup(self.table.viewport().mapToGlobal(position))
 
     def show_in_windows_explorer(self, file: ScannedFile) -> None:

@@ -1,0 +1,8 @@
+{
+  "updates": 200,
+  "median_ms": 0.5775500030722469,
+  "min_ms": 0.4828000091947615,
+  "max_ms": 7.262599974637851,
+  "total_ms": 128.94869982847013,
+  "note": "Synthetic direct UI updates with offscreen painting; not a native analysis timing."
+}

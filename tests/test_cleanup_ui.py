@@ -407,6 +407,9 @@ class CleanupPageTests(unittest.TestCase):
 
     def test_cleanup_table_fills_width_and_keeps_filename_column_widest(self) -> None:
         page = self._new_page()
+        # Filling available width applies when readable headings fit. Narrow
+        # windows now deliberately scroll (covered by resize regression tests).
+        page.resize(1500, 760)
         page.recommendation_table.resize(1100, 300)
         page.recommendation_table.show()
         page.show()

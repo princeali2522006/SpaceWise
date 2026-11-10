@@ -3,15 +3,13 @@
 from functools import partial
 import os
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, Signal, QTimer
 from PySide6.QtGui import QColor, QFont, QPaintEvent, QPainter, QPen, QWheelEvent
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHeaderView,
     QHBoxLayout,
-    QLabel,
-    QComboBox,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -21,24 +19,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ui.components import SelectionCombo as QComboBox
+from ui.components import PlainLabel as QLabel, PageHeader, page_layout, configure_table, ElidingButton
+
 from core.scanner import ScanProgress, ScanResult
 from ui.activity_panel import ActivityPanel
 from ui.formatting import format_scan_time, format_size
 
 
-PALETTE = {
-    "Videos": "#6268e8",
-    "Images": "#3ecb86",
-    "Documents": "#f5bb37",
-    "Audio": "#ef6aa3",
-    "Archives": "#ff824d",
-    "Code": "#48aee8",
-    "Installers": "#aa77d4",
-    "Virtual Machine Disks": "#cc6c54",
-    "Disk Images": "#607d8b",
-    "Databases": "#4c9a8a",
-    "Other": "#aeb5c0",
-}
+from ui.design import CATEGORY_COLORS
+from ui.components import category_icon
+
+PALETTE = CATEGORY_COLORS
 
 
 class StatCard(QFrame):
@@ -46,12 +38,13 @@ class StatCard(QFrame):
         super().__init__(parent)
         self.setObjectName("statCard")
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 15, 18, 15)
-        layout.setSpacing(5)
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(4)
         self.value_label = QLabel(value)
         self.value_label.setObjectName("statValue")
         self.caption_label = QLabel(label)
         self.caption_label.setObjectName("mutedText")
+        self.caption_label.setWordWrap(True)
         layout.addWidget(self.value_label)
         layout.addWidget(self.caption_label)
 
@@ -94,14 +87,14 @@ class DonutChart(QWidget):
             painter.setPen(pen)
             painter.drawArc(chart, 0, 360 * 16)
             if self.values:
-                painter.setPen(QColor("#15171a"))
+                painter.setPen(QColor("#181B21"))
                 painter.setFont(QFont("Segoe UI", 13, QFont.Weight.DemiBold))
-                painter.drawText(chart.adjusted(0, 30, 0, -43), Qt.AlignmentFlag.AlignCenter, "0 B")
-                painter.setPen(QColor("#737b87"))
+                painter.drawText(chart.translated(0, -10), Qt.AlignmentFlag.AlignCenter, "0 B")
+                painter.setPen(QColor("#667085"))
                 painter.setFont(QFont("Segoe UI", 8))
-                painter.drawText(chart.adjusted(0, 57, 0, -17), Qt.AlignmentFlag.AlignCenter, "Total size")
+                painter.drawText(chart.translated(0, 16), Qt.AlignmentFlag.AlignCenter, "Logical size")
             else:
-                painter.setPen(QColor("#737b87"))
+                painter.setPen(QColor("#667085"))
                 painter.setFont(QFont("Segoe UI", 9))
                 painter.drawText(chart, Qt.AlignmentFlag.AlignCenter, "No scan data")
             return
@@ -115,12 +108,12 @@ class DonutChart(QWidget):
             painter.drawArc(chart, start, -span)
             start -= span
 
-        painter.setPen(QColor("#15171a"))
+        painter.setPen(QColor("#181B21"))
         painter.setFont(QFont("Segoe UI", 13, QFont.Weight.DemiBold))
-        painter.drawText(chart.adjusted(0, 48, 0, -64), Qt.AlignmentFlag.AlignCenter, format_size(total))
-        painter.setPen(QColor("#737b87"))
+        painter.drawText(chart.translated(0, -10), Qt.AlignmentFlag.AlignCenter, format_size(total))
+        painter.setPen(QColor("#667085"))
         painter.setFont(QFont("Segoe UI", 8))
-        painter.drawText(chart.adjusted(0, 76, 0, -36), Qt.AlignmentFlag.AlignCenter, "Total size")
+        painter.drawText(chart.translated(0, 16), Qt.AlignmentFlag.AlignCenter, "Logical size")
 
 
 class DashboardPage(QWidget):
@@ -141,32 +134,18 @@ class DashboardPage(QWidget):
         self.show_empty_state()
 
     def _build_ui(self) -> None:
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(30, 26, 30, 26)
-        outer.setSpacing(18)
-        header = QHBoxLayout()
-        title_stack = QVBoxLayout()
-        title_stack.setSpacing(3)
-        title = QLabel("Dashboard")
-        title.setObjectName("pageTitle")
-        subtitle = QLabel("A clear view of your storage and what’s taking up space.")
-        subtitle.setObjectName("mutedText")
-        title_stack.addWidget(title)
-        title_stack.addWidget(subtitle)
-        header.addLayout(title_stack)
-        header.addStretch()
+        outer = page_layout(self)
         self.scan_my_files_button = QPushButton("Scan My Files")
         self.scan_my_files_button.setObjectName("primaryButton")
         self.scan_my_files_button.clicked.connect(self.scan_my_files_requested.emit)
-        header.addWidget(self.scan_my_files_button)
-        outer.addLayout(header)
+        outer.addWidget(PageHeader("Overview", "Understand your storage. Choose a location to begin.", self.scan_my_files_button))
 
         actions = QHBoxLayout()
         self.select_button = QPushButton("Select Folder")
         self.select_button.setObjectName("secondaryButton")
         self.select_button.clicked.connect(self.select_folder_requested.emit)
         self.scan_button = QPushButton("Scan Folder")
-        self.scan_button.setObjectName("primaryButton")
+        self.scan_button.setObjectName("secondaryButton")
         self.scan_button.clicked.connect(self.scan_requested.emit)
         actions.addWidget(self.select_button)
         actions.addWidget(self.scan_button)
@@ -184,15 +163,18 @@ class DashboardPage(QWidget):
 
         self.folder_label = QLabel("Selected folder: none")
         self.folder_label.setObjectName("mutedText")
+        self.folder_label.setWordWrap(True)
         self.folder_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         outer.addWidget(self.folder_label)
         self.last_scan_label = QLabel()
         self.last_scan_label.setObjectName("mutedText")
+        self.last_scan_label.setWordWrap(True)
         self.last_scan_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.last_scan_label.hide()
         outer.addWidget(self.last_scan_label)
         self.scan_status_label = QLabel()
         self.scan_status_label.setObjectName("scanStatus")
+        self.scan_status_label.setWordWrap(True)
         self.scan_status_label.hide()
         outer.addWidget(self.scan_status_label)
         self.activity_panel = ActivityPanel("Cancel Scan")
@@ -238,7 +220,7 @@ class DashboardPage(QWidget):
         empty_layout.addWidget(empty_title)
         empty_layout.addWidget(empty_message)
         empty_layout.addStretch()
-        self.empty_state.setMinimumHeight(260)
+        self.empty_state.setMinimumHeight(160)
         content_layout.addWidget(self.empty_state)
 
         self.results_area = QWidget()
@@ -250,6 +232,7 @@ class DashboardPage(QWidget):
         category_body = self.category_card.layout()
         category_content = QHBoxLayout()
         self.chart = DonutChart()
+        self.chart.setMinimumWidth(140)
         category_content.addWidget(self.chart, 2)
         self.legend = QVBoxLayout()
         self.legend.setSpacing(3)
@@ -269,9 +252,11 @@ class DashboardPage(QWidget):
         detail_layout.setSpacing(7)
         self.category_detail_title = QLabel("Select a category to see its details.")
         self.category_detail_title.setObjectName("sectionTitle")
+        self.category_detail_title.setWordWrap(True)
         detail_layout.addWidget(self.category_detail_title)
         self.category_detail_summary = QLabel()
         self.category_detail_summary.setObjectName("mutedText")
+        self.category_detail_summary.setWordWrap(True)
         detail_layout.addWidget(self.category_detail_summary)
         self.category_largest = QTableWidget(0, 2)
         self.category_largest.setHorizontalHeaderLabels(["Largest files", "Size"])
@@ -337,8 +322,9 @@ class DashboardPage(QWidget):
         self.largest_table.setColumnWidth(1, 90)
         self._fit_table_height(self.largest_table)
         self.largest_card.layout().addWidget(self.largest_table)
+        self.largest_card.layout().setAlignment(Qt.AlignmentFlag.AlignTop)
         result_layout.addWidget(self.category_card, 0, 0)
-        result_layout.addWidget(self.largest_card, 0, 1)
+        result_layout.addWidget(self.largest_card, 1, 0)
 
         self.subfolder_card = self._make_panel("Largest subfolders")
         self.subfolder_hint = QLabel("Immediate subfolders, including their recursive contents.")
@@ -370,9 +356,9 @@ class DashboardPage(QWidget):
         self.subfolder_table.setColumnWidth(2, 90)
         self._fit_table_height(self.subfolder_table)
         self.subfolder_card.layout().addWidget(self.subfolder_table)
-        result_layout.addWidget(self.subfolder_card, 1, 0, 1, 2)
+        result_layout.addWidget(self.subfolder_card, 2, 0)
         result_layout.setColumnStretch(0, 1)
-        result_layout.setColumnStretch(1, 1)
+        result_layout.setColumnStretch(1, 0)
         content_layout.addWidget(self.results_area)
 
         scroll = QScrollArea()
@@ -380,6 +366,7 @@ class DashboardPage(QWidget):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(self.content)
         self.content_scroll_area = scroll
+        scroll.viewport().installEventFilter(self)
         outer.addWidget(scroll, 1)
         self._dashboard_tables = (
             self.category_largest,
@@ -387,7 +374,27 @@ class DashboardPage(QWidget):
             self.subfolder_table,
         )
         for table in self._dashboard_tables:
+            configure_table(table)
+            table.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
+            table.setColumnWidth(0, 180)
             table.viewport().installEventFilter(self)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._reflow_results()
+
+    def _reflow_results(self):
+        if not hasattr(self, "content_scroll_area"):
+            return
+        wide = self.content_scroll_area.viewport().width() >= 900
+        if getattr(self, "_wide_results", None) == wide:
+            return
+        self._wide_results = wide
+        grid = self.results_area.layout()
+        grid.addWidget(self.category_card, 0, 0)
+        grid.addWidget(self.largest_card, 0 if wide else 1, 1 if wide else 0, alignment=Qt.AlignmentFlag.AlignTop)
+        grid.addWidget(self.subfolder_card, 1 if wide else 2, 0, 1, 2 if wide else 1)
+        grid.setColumnStretch(1, 1 if wide else 0)
 
     @staticmethod
     def _make_panel(title: str) -> QFrame:
@@ -427,6 +434,9 @@ class DashboardPage(QWidget):
         return item
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self.content_scroll_area.viewport() and event.type() == QEvent.Type.Resize:
+            # The page's resize event precedes the viewport's final geometry.
+            QTimer.singleShot(0, self, self._reflow_results)
         if (
             event.type() == QEvent.Type.Wheel
             and any(watched is table.viewport() for table in self._dashboard_tables)
@@ -560,19 +570,21 @@ class DashboardPage(QWidget):
         while self.legend.count():
             item = self.legend.takeAt(0)
             if item.widget():
+                item.widget().hide()
                 item.widget().deleteLater()
         if result.categories:
             total = result.total_size
             for category in sorted(result.categories, key=lambda item: (-item.size, item.name.casefold())):
                 percentage = category.size / total * 100 if total else 0.0
-                button = QPushButton(
-                    f"●  {category.name}    {format_size(category.size)}    {percentage:.1f}%"
+                button = ElidingButton(
+                    f"{category.name}    {format_size(category.size)}    {percentage:.1f}%"
                 )
                 button.setObjectName("categoryButton")
-                button.setStyleSheet(f"color: {PALETTE[category.name]};")
+                button.setIcon(category_icon(CATEGORY_COLORS[category.name]))
+                button.setAccessibleName(f"{category.name}, {format_size(category.size)}, {category.file_count} files")
                 button.setCheckable(True)
                 button.setToolTip(
-                    f"{category.file_count:,} file(s) in {category.name}. "
+                    f"{category.name}: {format_size(category.size)}, {percentage:.1f}%, {category.file_count:,} file(s). "
                     "Classification is based on the filename extension only; file contents are not inspected."
                 )
                 button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -587,11 +599,14 @@ class DashboardPage(QWidget):
 
         self.category_largest.setSortingEnabled(False)
         self.category_largest.setRowCount(0)
+        self.category_largest.hide()
         self.category_largest.setSortingEnabled(True)
         self._fit_table_height(self.category_largest)
         self.category_detail_title.setText("Select a category to see its details.")
         self.category_detail_summary.clear()
         self.open_explorer_button.setEnabled(False)
+        self.open_explorer_button.hide()
+        self.category_details.hide()
         self._populate_subfolders(result)
 
         largest = result.largest_files
@@ -649,6 +664,7 @@ class DashboardPage(QWidget):
         else:
             self.scan_status_label.clear()
             self.scan_status_label.hide()
+        self._reflow_results()
 
     def select_category(self, name: str) -> None:
         if self.result is None:
@@ -657,6 +673,9 @@ class DashboardPage(QWidget):
         if summary is None:
             return
         self.selected_category = name
+        self.category_details.show()
+        self.category_largest.show()
+        self.open_explorer_button.show()
         for category_name, button in self.category_buttons.items():
             button.setChecked(category_name == name)
         self.category_detail_title.setText(name)

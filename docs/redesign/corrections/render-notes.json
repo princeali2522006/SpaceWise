@@ -1,0 +1,434 @@
+{
+  "fonts": [
+    {
+      "file": "segoeui.ttf",
+      "loaded": true
+    },
+    {
+      "file": "segoeuib.ttf",
+      "loaded": true
+    },
+    {
+      "file": "segoeuii.ttf",
+      "loaded": true
+    },
+    {
+      "file": "seguisb.ttf",
+      "loaded": true
+    },
+    {
+      "file": "seguisym.ttf",
+      "loaded": true
+    }
+  ],
+  "captures": [
+    {
+      "capture": "01-overview-empty",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "02-cleanup-empty",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "03-overview-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "04-explorer-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "05-duplicates-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "06-cleanup-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "07-history-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "08-settings",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "09-explorer-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "10-cleanup-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "15-overview-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "16-duplicates-results-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "17-history-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "19-verified-group-selected",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "20-explorer-no-matches",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "24-minimum-size-gb",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "21-duplicates-large",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "22-duplicates-large-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "23-duplicates-last-group",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "11-duplicates-progress-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "13-cleanup-details",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "14-cleanup-details-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "18-cleanup-details-actions",
+      "requested_size": [
+        900,
+        620
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        716,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "12-saved-scan-banner",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "device_pixel_ratio": 1.0,
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        996,
+        692
+      ],
+      "potential_single_line_clipping": []
+    }
+  ]
+}

@@ -3,12 +3,13 @@
 from PySide6.QtCore import QElapsedTimer, Signal, QTimer
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QLabel,
     QProgressBar,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from ui.components import PlainLabel as QLabel
 
 
 class ActivityPanel(QWidget):
@@ -24,10 +25,11 @@ class ActivityPanel(QWidget):
         self.refresh_timer.timeout.connect(self._update_elapsed)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 9, 12, 9)
-        layout.setSpacing(6)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
         self.status_label = QLabel()
         self.status_label.setObjectName("sectionTitle")
+        self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
         self.progress_bar = QProgressBar()
         self.progress_bar.setObjectName("scanProgress")
@@ -38,6 +40,8 @@ class ActivityPanel(QWidget):
         footer = QHBoxLayout()
         self.details_label = QLabel()
         self.details_label.setObjectName("mutedText")
+        self.details_label.setWordWrap(True)
+        self.details_label.setMinimumWidth(0)
         footer.addWidget(self.details_label, 1)
         self.elapsed_label = QLabel("Elapsed: 0.0 s")
         self.elapsed_label.setObjectName("mutedText")

@@ -19,15 +19,17 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QHeaderView,
     QHBoxLayout,
-    QLabel,
     QMenu,
-    QMessageBox,
     QPushButton,
     QSplitter,
     QTableView,
     QVBoxLayout,
     QWidget,
 )
+
+from ui.components import PlainLabel as QLabel, MessageBox as QMessageBox, PageHeader, configure_table
+from ui.components import scroll_page_layout
+from ui.components import fit_small_table
 
 from core.duplicates import (
     DuplicateAnalysis,
@@ -98,9 +100,9 @@ class DuplicateResultsModel(QAbstractTableModel):
             group = self.groups[index.row()]
             filename = os.path.basename(group.paths[0])
             values = (
-                "Verified duplicate group",
+                "Verified",
                 filename,
-                f"{group.verified_copy_count:,} distinct copies · {len(group.paths):,} paths",
+                f"{group.verified_copy_count:,} " + ("copy" if group.verified_copy_count == 1 else "copies"),
                 format_size(group.size),
                 format_size(group.recoverable_bytes),
             )
@@ -217,23 +219,20 @@ class DuplicatesPage(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(30, 26, 30, 26)
-        layout.setSpacing(14)
-        title = QLabel("Duplicates")
-        title.setObjectName("pageTitle")
-        description = QLabel("Review verified duplicate files using full SHA-256 comparison.")
-        description.setObjectName("mutedText")
-        description.setToolTip(
-            "Completed hashes may be reused when file identity, size, timestamps, and a content "
-            "sample match. Edits that preserve those values can evade cache invalidation. "
-            "SpaceWise reads files only and never changes them."
-        )
-        layout.addWidget(title)
-        layout.addWidget(description)
+        self._progress_active = False
+        self._pending_progress = None
+        self._progress_refresh = QTimer(self)
+        self._progress_refresh.setSingleShot(True)
+        self._progress_refresh.setInterval(100)
+        self._progress_refresh.timeout.connect(self._flush_progress)
+        layout = scroll_page_layout(self)
+        self.header = PageHeader("Duplicates", "Verified matches, distinct copies and potential savings.")
+        self.header.subtitle.setToolTip("Full SHA-256 verification. Cached hashes may be reused only after validation; edits preserving identity, metadata and sample can evade cache invalidation. SpaceWise never changes files.")
+        layout.addWidget(self.header)
 
         controls = QHBoxLayout()
-        self.personal_only = QCheckBox("Limit analysis to personal files")
+        self.personal_only = QCheckBox("Windows user folders only")
+        self.personal_only.setToolTip("Analyze only scanned paths within Desktop, Downloads, Documents, Pictures, Videos and Music folders.")
         controls.addWidget(self.personal_only)
         controls.addStretch()
         self.find_button = QPushButton("Find Duplicates")
@@ -249,6 +248,8 @@ class DuplicatesPage(QWidget):
         self.scan_scope_label.setWordWrap(True)
         layout.addWidget(self.scan_scope_label)
         self.activity_panel = ActivityPanel("Cancel Analysis")
+        # DuplicateProgress already supplies elapsed time with its counters.
+        self.activity_panel.elapsed_label.hide()
         self.activity_panel.cancel_requested.connect(self.cancel_requested.emit)
         self.progress_panel = self.activity_panel
         self.progress_status = self.activity_panel.status_label
@@ -259,6 +260,7 @@ class DuplicatesPage(QWidget):
 
         self.summary_label = QLabel()
         self.summary_label.setObjectName("sectionTitle")
+        self.summary_label.setWordWrap(True)
         self.analysis_duration_label = QLabel()
         self.analysis_duration_label.setObjectName("mutedText")
         self.analysis_duration_label.setAccessibleName("Duplicate analysis duration")
@@ -269,6 +271,12 @@ class DuplicatesPage(QWidget):
         self.status_label = QLabel()
         self.status_label.setObjectName("mutedText")
         self.status_label.setWordWrap(True)
+        self.diagnostics_toggle = QPushButton("Show analysis details")
+        self.diagnostics_toggle.setCheckable(True)
+        self.diagnostics_toggle.setObjectName("secondaryButton")
+        self.diagnostics_toggle.toggled.connect(self._toggle_diagnostics)
+        layout.addWidget(self.diagnostics_toggle, 0, Qt.AlignmentFlag.AlignLeft)
+        self.status_label.hide()
         layout.addWidget(self.status_label)
 
         self.result_state_label = QLabel(
@@ -295,16 +303,16 @@ class DuplicatesPage(QWidget):
         self.groups_table.verticalHeader().hide()
         header = self.groups_table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        header.setStretchLastSection(True)
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setHighlightSections(False)
         header.setSortIndicatorShown(True)
         self.groups_table.setSortingEnabled(True)
-        self.groups_table.setColumnWidth(0, 190)
-        self.groups_table.setColumnWidth(1, 220)
-        self.groups_table.setColumnWidth(2, 180)
-        self.groups_table.setColumnWidth(3, 100)
-        self.groups_table.setColumnWidth(4, 150)
-        self.groups_table.setMinimumHeight(150)
+        self.groups_table.setColumnWidth(0, 100)
+        self.groups_table.setColumnWidth(2, 104)
+        self.groups_table.setColumnWidth(3, 96)
+        self.groups_table.setColumnWidth(4, 140)
+        self.groups_table.setMinimumHeight(104)
         self.groups_table.selectionModel().currentRowChanged.connect(
             self._show_selected_result
         )
@@ -314,6 +322,7 @@ class DuplicatesPage(QWidget):
         self._selected_group_identity: tuple[int, str] | None = None
         self.detail_title = QLabel("Select a result to see its files.")
         self.detail_title.setObjectName("sectionTitle")
+        self.detail_title.setWordWrap(True)
         self.detail_title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.detail_summary = QLabel()
         self.detail_summary.setObjectName("mutedText")
@@ -332,12 +341,16 @@ class DuplicatesPage(QWidget):
         self.paths_table.horizontalHeader().setSectionResizeMode(
             QHeaderView.ResizeMode.Interactive
         )
-        self.paths_table.horizontalHeader().setStretchLastSection(True)
-        self.paths_table.setColumnWidth(0, 170)
-        self.paths_table.setColumnWidth(1, 230)
-        self.paths_table.setColumnWidth(2, 420)
-        self.paths_table.setColumnWidth(3, 190)
-        self.paths_table.setMinimumHeight(150)
+        self.paths_table.horizontalHeader().setStretchLastSection(False)
+        self.paths_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.paths_table.setColumnWidth(0, 200)
+        self.paths_table.setColumnWidth(1, 150)
+        self.paths_table.setColumnWidth(2, 280)
+        self.paths_table.setColumnWidth(3, 100)
+        self.paths_table.setColumnHidden(1, True)
+        self.paths_table.horizontalHeader().setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.paths_table.horizontalHeader().customContextMenuRequested.connect(self._path_columns_menu)
+        self.paths_table.setMinimumHeight(104)
         self.paths_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.paths_table.customContextMenuRequested.connect(
             self._show_path_context_menu
@@ -355,29 +368,49 @@ class DuplicatesPage(QWidget):
 
         detail = QWidget()
         detail_layout = QVBoxLayout(detail)
-        detail_layout.setContentsMargins(12, 10, 12, 10)
-        detail_layout.setSpacing(7)
+        detail_layout.setContentsMargins(0, 8, 0, 0)
+        detail_layout.setSpacing(8)
+        detail_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         detail_layout.addWidget(self.detail_title)
         detail_layout.addWidget(self.detail_summary)
         detail_layout.addWidget(self.paths_table, 1)
         detail_layout.addLayout(detail_actions)
+        detail_layout.addStretch()
 
+        configure_table(self.groups_table)
+        configure_table(self.paths_table)
         splitter = QSplitter(Qt.Orientation.Vertical)
+        self.splitter = splitter
         splitter.addWidget(self.groups_table)
         splitter.addWidget(detail)
         splitter.setChildrenCollapsible(False)
-        splitter.setHandleWidth(7)
+        splitter.setHandleWidth(2)
         splitter.setStretchFactor(0, 2)
         splitter.setStretchFactor(1, 3)
-        splitter.setSizes([240, 420])
+        splitter.setSizes([240, 220])
         layout.addWidget(splitter, 1)
+        layout.addStretch()
         self._set_path_actions_enabled(False)
         self.set_scan_result(None)
 
+    def _toggle_diagnostics(self, checked):
+        self.status_label.setVisible(checked)
+        self.diagnostics_toggle.setText("Hide analysis details" if checked else "Show analysis details")
+
+    def _path_columns_menu(self, position):
+        menu = QMenu(self)
+        action = menu.addAction("Containing folder column")
+        action.setCheckable(True)
+        action.setChecked(not self.paths_table.isColumnHidden(1))
+        action.toggled.connect(lambda checked: self.paths_table.setColumnHidden(1, not checked))
+        menu.popup(self.paths_table.horizontalHeader().mapToGlobal(position))
+
     def set_scan_result(self, result: ScanResult | None) -> None:
+        self._discard_progress()
         self.analysis = None
         self._selected_group_identity = None
         self.results_model.set_results((), ())
+        self.groups_table.setColumnHidden(0, True)
         self.paths_model.set_group(None)
         self.detail_title.setText("Select a result to see its files.")
         self.detail_title.setToolTip("")
@@ -418,6 +451,8 @@ class DuplicatesPage(QWidget):
         )
 
     def set_analyzing(self, candidate_count: int | None = None) -> None:
+        self._discard_progress()
+        self._progress_active = True
         self.analysis = None
         self._selected_group_identity = None
         self.results_model.set_results((), ())
@@ -428,6 +463,9 @@ class DuplicatesPage(QWidget):
         self.find_button.setEnabled(False)
         self.personal_only.setEnabled(False)
         self._set_path_actions_enabled(False)
+        self.detail_title.setText("Results appear after verification completes.")
+        self.detail_summary.clear()
+        self.splitter.hide()
         self.result_state_label.setText(
             "Analysis in progress. Results appear when verification completes."
         )
@@ -443,6 +481,29 @@ class DuplicatesPage(QWidget):
             "Candidates are sampled first, then likely matches are verified with full SHA-256. "
             "Large files can take longer."
         )
+
+    def queue_progress(self, progress: DuplicateProgress) -> None:
+        """Coalesce GUI rendering, not worker accounting or verification steps."""
+        if not self._progress_active:
+            return
+        self._pending_progress = progress
+        if not self._progress_refresh.isActive():
+            self._progress_refresh.start()
+
+    def _flush_progress(self):
+        progress, self._pending_progress = self._pending_progress, None
+        if self._progress_active and progress is not None:
+            self.set_progress(progress)
+
+    def _discard_progress(self):
+        self._progress_active = False
+        self._pending_progress = None
+        self._progress_refresh.stop()
+
+    def closeEvent(self, event):
+        self._discard_progress()
+        self.activity_panel.stop()
+        super().closeEvent(event)
 
     def set_progress(self, progress: DuplicateProgress) -> None:
         stages = {
@@ -476,12 +537,17 @@ class DuplicatesPage(QWidget):
         )
 
     def set_result(self, result: DuplicateAnalysis) -> None:
+        self._discard_progress()
+        self.splitter.show()
         self.analysis = result
         self._selected_group_identity = None
         self.activity_panel.stop()
         self.personal_only.setEnabled(True)
         self.find_button.setEnabled(True)
         self.results_model.set_results(result.groups, result.unverified_files)
+        # The summary lists only verified groups unless explicit exceptions exist.
+        self.groups_table.setColumnHidden(0, not result.unverified_files)
+        fit_small_table(self.groups_table)
         self.paths_model.set_group(None)
         self._set_path_actions_enabled(False)
         self.status_label.setToolTip("")
@@ -543,6 +609,7 @@ class DuplicatesPage(QWidget):
             )
 
     def set_no_candidates(self, message: str) -> None:
+        self._discard_progress()
         self.activity_panel.stop()
         self.personal_only.setEnabled(True)
         self.find_button.setEnabled(True)
@@ -551,6 +618,8 @@ class DuplicatesPage(QWidget):
         self.status_label.setText(message)
 
     def set_failed(self, message: str) -> None:
+        self._discard_progress()
+        self.diagnostics_toggle.setChecked(True)
         self.activity_panel.stop()
         self.personal_only.setEnabled(True)
         self.find_button.setEnabled(True)
@@ -561,6 +630,8 @@ class DuplicatesPage(QWidget):
         self.status_label.setText(f"Duplicate analysis failed: {message}")
 
     def set_cancelled(self, message: str) -> None:
+        self._discard_progress()
+        self.diagnostics_toggle.setChecked(True)
         self.activity_panel.stop()
         self.personal_only.setEnabled(True)
         self.find_button.setEnabled(True)
@@ -585,6 +656,7 @@ class DuplicatesPage(QWidget):
         source_index = self.results_proxy.mapToSource(current)
         result = self.results_model.result_at(source_index.row())
         self.paths_model.set_group(result)
+        self.paths_table.setColumnHidden(3, isinstance(result, DuplicateGroup))
         self._set_path_actions_enabled(self.paths_model.rowCount() > 0)
         if isinstance(result, DuplicateGroup):
             self._selected_group_identity = (result.size, result.digest)
@@ -600,7 +672,7 @@ class DuplicatesPage(QWidget):
             )
             self.detail_summary.setText(
                 f"{result.verified_copy_count:,} distinct verified copy/copies across "
-                f"{len(result.paths):,} path(s). Estimated potential savings: "
+                f"{len(result.paths):,} path(s); {format_size(result.size * len(result.paths))} logical path bytes. Estimated potential savings: "
                 f"{format_size(result.recoverable_bytes)}."
             )
         else:
@@ -614,6 +686,7 @@ class DuplicatesPage(QWidget):
             )
         if self.paths_model.rowCount():
             self.paths_table.selectRow(0)
+        fit_small_table(self.paths_table)
 
     def _restore_selected_group(self, *_args: object) -> None:
         identity = self._selected_group_identity

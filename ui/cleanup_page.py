@@ -1,9 +1,7 @@
 """Read-only cleanup review opportunities."""
 
 from dataclasses import dataclass, replace
-from decimal import Decimal, InvalidOperation
 import os
-import re
 import stat
 
 from PySide6.QtCore import (
@@ -15,23 +13,27 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
     QUrl,
+    QEvent,
 )
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QWheelEvent
 from PySide6.QtWidgets import (
     QApplication,
-    QComboBox,
     QHeaderView,
     QHBoxLayout,
-    QLabel,
     QLineEdit,
     QPlainTextEdit,
     QPushButton,
     QTableView,
+    QScrollArea,
     QSpinBox,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
+
+from ui.components import SelectionCombo as QComboBox
+from ui.components import PlainLabel as QLabel, PageHeader, configure_table, safe_tooltip
+from ui.components import scroll_page_layout, forward_wheel_at_edge
 
 from core.duplicates import DuplicateAnalysis
 from core.recommendations import (
@@ -46,11 +48,7 @@ from ui.activity_panel import ActivityPanel
 from ui.formatting import format_size
 
 
-MAX_LARGE_FILE_THRESHOLD_BYTES = 100_000 * 1024**3
-_LARGE_THRESHOLD_PATTERN = re.compile(
-    r"^\s*(\d+(?:\.\d{1,6})?)\s*(MB|GB)\s*$",
-    re.IGNORECASE,
-)
+from ui.size_input import MAX_LARGE_FILE_THRESHOLD_BYTES, format_large_threshold, parse_large_threshold
 
 
 @dataclass(frozen=True)
@@ -94,7 +92,7 @@ class RecommendationModel(QAbstractTableModel):
         role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | None:
         if (
-            role == Qt.ItemDataRole.DisplayRole
+            role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole)
             and orientation == Qt.Orientation.Horizontal
             and 0 <= section < len(_RECOMMENDATION_HEADERS)
         ):
@@ -109,6 +107,8 @@ class RecommendationModel(QAbstractTableModel):
         if not index.isValid() or not 0 <= index.row() < len(self.rows):
             return None
         row = self.rows[index.row()]
+        if role == Qt.ItemDataRole.TextAlignmentRole and index.column() in (2, 4):
+            return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         if role == Qt.ItemDataRole.UserRole:
             return (
                 row.category.casefold(),
@@ -160,42 +160,32 @@ class RecommendationFilterModel(QSortFilterProxyModel):
 
 
 class RecommendationTableView(QTableView):
-    _COLUMN_PROPORTIONS = (0.14, 0.43, 0.13, 0.15, 0.15)
+    # Logical-pixel floors, expanded for fonts/DPI below. Overflow scrolls.
+    _COLUMN_MINIMUMS = (132, 220, 88, 116, 142)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._size_columns()
-        QTimer.singleShot(0, self._size_columns)
+        QTimer.singleShot(0, self, self._size_columns)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        QTimer.singleShot(0, self._size_columns)
+        QTimer.singleShot(0, self, self._size_columns)
 
     def _size_columns(self) -> None:
         available_width = self.viewport().width()
         if available_width <= 0 or self.model() is None:
             return
-        widths = [
-            int(available_width * proportion)
-            for proportion in self._COLUMN_PROPORTIONS[:-1]
-        ]
-        widths.append(available_width - sum(widths))
+        header = self.horizontalHeader()
+        widths = [max(floor, header.fontMetrics().horizontalAdvance(title) + 36)
+                  for floor, title in zip(self._COLUMN_MINIMUMS, _RECOMMENDATION_HEADERS)]
+        widths[1] += max(0, available_width - sum(widths))
         for column, width in enumerate(widths):
-            self.setColumnWidth(column, max(48, width))
+            self.setColumnWidth(column, width)
 
 
 def _stat_path(path: str) -> os.stat_result:
     return os.stat(path)
-
-
-def format_large_threshold(threshold_bytes: int) -> str:
-    unit_bytes = 1024**3 if threshold_bytes >= 1024**3 else 1024**2
-    unit = "GB" if unit_bytes == 1024**3 else "MB"
-    value = Decimal(threshold_bytes) / Decimal(unit_bytes)
-    display_value = format(value, "f")
-    if "." in display_value:
-        display_value = display_value.rstrip("0").rstrip(".")
-    return f"{display_value} {unit}"
 
 
 def format_age_days(days: int) -> str:
@@ -203,26 +193,9 @@ def format_age_days(days: int) -> str:
     return f"About {days:,} {unit}"
 
 
-def parse_large_threshold(text: str) -> int:
-    match = _LARGE_THRESHOLD_PATTERN.fullmatch(text)
-    if match is None:
-        raise ValueError("Enter a size with units, for example 100 MB or 1.5 GB.")
-    try:
-        amount = Decimal(match.group(1))
-    except InvalidOperation as error:
-        raise ValueError("Enter a valid numeric size.") from error
-    multiplier = 1024**3 if match.group(2).upper() == "GB" else 1024**2
-    exact_bytes = amount * multiplier
-    if exact_bytes != exact_bytes.to_integral_value():
-        raise ValueError("The size must resolve to a whole number of bytes.")
-    threshold_bytes = int(exact_bytes)
-    if not MIN_LARGE_FILE_THRESHOLD_BYTES <= threshold_bytes <= MAX_LARGE_FILE_THRESHOLD_BYTES:
-        raise ValueError("The large-file threshold must be from 1 MB through 100,000 GB.")
-    return threshold_bytes
-
-
 class CleanupPage(QWidget):
-    analyze_requested = Signal(int, int)
+    # Threshold bytes exceed Qt's 32-bit int range for ordinary multi-GB values.
+    analyze_requested = Signal(int, object)
     cancel_requested = Signal()
 
     def __init__(self) -> None:
@@ -232,25 +205,11 @@ class CleanupPage(QWidget):
         self._selected_row: _RecommendationRow | None = None
         self._large_threshold_bytes = 1024**3
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(30, 26, 30, 26)
-        layout.setSpacing(10)
-        title = QLabel("Cleanup")
-        title.setObjectName("pageTitle")
-        description = QLabel("Review storage opportunities from the latest scan.")
-        description.setObjectName("mutedText")
-        header_layout = QHBoxLayout()
-        title_stack = QVBoxLayout()
-        title_stack.setSpacing(3)
-        title_stack.addWidget(title)
-        title_stack.addWidget(description)
-        header_layout.addLayout(title_stack)
-        header_layout.addStretch()
+        layout = scroll_page_layout(self, 8)
         self.analyze_button = QPushButton("Analyze Recommendations")
         self.analyze_button.setObjectName("primaryButton")
         self.analyze_button.clicked.connect(self._request_analysis)
-        header_layout.addWidget(self.analyze_button)
-        layout.addLayout(header_layout)
+        layout.addWidget(PageHeader("Cleanup", "Review opportunities. Your files stay untouched.", self.analyze_button))
 
         (
             self.duplicate_metric_card,
@@ -270,7 +229,7 @@ class CleanupPage(QWidget):
             self.installer_metric_detail,
         ) = self._make_metric_card("Older installers", "0", "Require review")
         metrics_layout = QHBoxLayout()
-        metrics_layout.setSpacing(10)
+        metrics_layout.setSpacing(8)
         for metric in (
             self.duplicate_metric_card,
             self.large_file_metric_card,
@@ -281,40 +240,44 @@ class CleanupPage(QWidget):
 
         self.scan_scope_label = QLabel("No completed scan available.")
         self.scan_scope_label.setObjectName("pathBanner")
-        self.scan_scope_label.setWordWrap(False)
+        self.scan_scope_label.setWordWrap(True)
         layout.addWidget(self.scan_scope_label)
 
         controls = QHBoxLayout()
-        controls.setSpacing(5)
+        controls.setSpacing(8)
         controls.addWidget(QLabel("Show"))
         self.category_filter = QComboBox()
         self.category_filter.addItems(
             ("All recommendations", "Older installer", "Large file", "Verified duplicates")
         )
-        self.category_filter.setMinimumWidth(140)
+        self.category_filter.setMinimumWidth(0)
+        self.category_filter.setAccessibleName("Recommendation category")
+        self.category_filter.setToolTip("Filter review opportunities; only verified distinct duplicate copies count toward savings.")
         self.category_filter.currentTextChanged.connect(self._apply_category_filter)
         controls.addWidget(self.category_filter)
-        controls.addWidget(QLabel("Age ≥"))
+        controls.addWidget(QLabel("Installer age"))
         self.age_threshold = QSpinBox()
         self.age_threshold.setRange(1, 3650)
         self.age_threshold.setValue(90)
         self.age_threshold.setSuffix(" d")
         self.age_threshold.setFixedWidth(92)
-        self.age_threshold.setToolTip("Review installer-like files at least this many days old.")
+        self.age_threshold.setToolTip("Installer minimum age in days, based on modification time, not last use.")
+        self.age_threshold.setAccessibleName("Minimum installer age in days")
         self.age_threshold.valueChanged.connect(self._thresholds_changed)
         controls.addWidget(self.age_threshold)
 
-        controls.addWidget(QLabel("Large ≥"))
+        controls.addWidget(QLabel("Size ≥"))
         self.large_file_minus_button = QPushButton("−")
         self.large_file_minus_button.setObjectName("thresholdButton")
         self.large_file_minus_button.setAccessibleName("Decrease large-file threshold")
-        self.large_file_minus_button.setToolTip("Decrease the large-file threshold.")
+        self.large_file_minus_button.setToolTip("Decrease minimum size: 1 MB steps below 100 MB, 10 MB below 1 GB, then 100 MB.")
         self.large_file_minus_button.setFixedSize(32, 34)
         self.large_file_minus_button.clicked.connect(lambda: self._step_large_threshold(-1))
         controls.addWidget(self.large_file_minus_button)
         self.large_file_threshold_input = QLineEdit(
             format_large_threshold(self._large_threshold_bytes)
         )
+        self.large_file_threshold_input.setMaxLength(64)
         self.large_file_threshold = self.large_file_threshold_input
         self.large_file_threshold_input.setFixedWidth(100)
         self.large_file_threshold_input.setAccessibleName("Large-file threshold")
@@ -329,7 +292,7 @@ class CleanupPage(QWidget):
         self.large_file_plus_button = QPushButton("+")
         self.large_file_plus_button.setObjectName("thresholdButton")
         self.large_file_plus_button.setAccessibleName("Increase large-file threshold")
-        self.large_file_plus_button.setToolTip("Increase the large-file threshold.")
+        self.large_file_plus_button.setToolTip("Increase minimum size: 1 MB steps below 100 MB, 10 MB below 1 GB, then 100 MB.")
         self.large_file_plus_button.setFixedSize(32, 34)
         self.large_file_plus_button.clicked.connect(lambda: self._step_large_threshold(1))
         controls.addWidget(self.large_file_plus_button)
@@ -348,10 +311,11 @@ class CleanupPage(QWidget):
 
         self.summary_label = QLabel()
         self.summary_label.setObjectName("sectionTitle")
-        self.summary_label.setWordWrap(False)
+        self.summary_label.setWordWrap(True)
         layout.addWidget(self.summary_label)
         self.safety_label = QLabel("Review only — SpaceWise never deletes or changes scanned files.")
         self.safety_label.setObjectName("mutedText")
+        self.safety_label.setWordWrap(True)
         layout.addWidget(self.safety_label)
 
         self.status_label = QLabel()
@@ -388,39 +352,56 @@ class CleanupPage(QWidget):
             self._show_selected_details
         )
         self.recommendation_table.doubleClicked.connect(self.open_location)
+        configure_table(self.recommendation_table)
+        self.recommendation_table.setMinimumHeight(248)
+        self.recommendation_table.setMaximumHeight(400)
+        self.recommendation_table.viewport().installEventFilter(self)
         layout.addWidget(self.recommendation_table, 1)
+        self.details_toggle = QPushButton("Show selected details")
+        self.details_toggle.setCheckable(True)
+        self.details_toggle.setObjectName("secondaryButton")
+        self.details_toggle.toggled.connect(self._toggle_details)
+        layout.addWidget(self.details_toggle, 0, Qt.AlignmentFlag.AlignLeft)
 
         detail_panel = QWidget()
+        self.detail_panel = detail_panel
         detail_panel.setObjectName("detailCard")
         detail_layout = QVBoxLayout(detail_panel)
         detail_layout.setContentsMargins(12, 8, 12, 8)
         detail_layout.setSpacing(4)
         detail_title = QLabel("Recommendation details")
         detail_title.setObjectName("sectionTitle")
+        detail_title.setWordWrap(True)
+        detail_title.setMinimumWidth(0)
         self.detail_title = detail_title
         detail_layout.addWidget(detail_title)
         self.detail_reason_label = QLabel("Select a row to inspect its files.")
-        self.detail_reason_label.setWordWrap(False)
+        self.detail_reason_label.setWordWrap(True)
         self.detail_reason_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         detail_layout.addWidget(self.detail_reason_label)
         self.detail_condition_label = QLabel()
-        self.detail_condition_label.setWordWrap(False)
+        self.detail_condition_label.setWordWrap(True)
         self.detail_condition_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         detail_layout.addWidget(self.detail_condition_label)
         self.detail_warning_label = QLabel()
         self.detail_warning_label.setObjectName("mutedText")
-        self.detail_warning_label.setWordWrap(False)
+        self.detail_warning_label.setWordWrap(True)
         detail_layout.addWidget(self.detail_warning_label)
         self.detail_paths = QPlainTextEdit()
         self.detail_paths.setReadOnly(True)
         self.detail_paths.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.detail_paths.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.detail_paths.setMaximumHeight(74)
+        self.detail_paths.setMinimumHeight(74)
+        self.detail_paths.viewport().installEventFilter(self)
         self.detail_paths.setAccessibleName("Complete recommendation path")
         detail_layout.addWidget(self.detail_paths)
         path_actions = QHBoxLayout()
         self.path_selector = QComboBox()
         self.path_selector.setMinimumWidth(200)
+        self.path_selector.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.path_selector.setMinimumContentsLength(12)
+        self.path_selector.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.path_selector.setAccessibleName("File in this recommendation")
         self.path_selector.currentIndexChanged.connect(self._update_path_action_state)
         path_actions.addWidget(self.path_selector, 1)
@@ -433,8 +414,23 @@ class CleanupPage(QWidget):
         self.show_in_explorer_button.clicked.connect(self.show_selected_path)
         path_actions.addWidget(self.show_in_explorer_button)
         detail_layout.addLayout(path_actions)
-        layout.addWidget(detail_panel)
+        self.detail_panel.hide()
+        layout.addWidget(self.detail_panel)
+        layout.addStretch()
         self.set_scan_result(None)
+
+    def _toggle_details(self, checked):
+        self.detail_panel.setVisible(checked and self._selected_row is not None)
+        self.details_toggle.setText("Hide selected details" if checked else "Show selected details")
+        if checked and self._selected_row is not None:
+            QTimer.singleShot(0, self, lambda: self.page_scroll.ensureWidgetVisible(self.detail_panel, 0, 16))
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Wheel and isinstance(event, QWheelEvent):
+            for view in (self.recommendation_table, self.detail_paths):
+                if watched is view.viewport():
+                    return forward_wheel_at_edge(view, self.page_scroll, event)
+        return super().eventFilter(watched, event)
 
     @staticmethod
     def _make_metric_card(
@@ -446,7 +442,7 @@ class CleanupPage(QWidget):
         card.setObjectName("statCard")
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(12, 8, 12, 8)
-        card_layout.setSpacing(2)
+        card_layout.setSpacing(4)
         title_label = QLabel(title)
         title_label.setObjectName("mutedText")
         value_label = QLabel(value)
@@ -751,8 +747,7 @@ class CleanupPage(QWidget):
             else ""
         )
         self.status_label.setText(
-            f"Checked {result.files_checked:,} eligible file(s). "
-            f"{len(result.inaccessible_paths):,} unavailable or changed path(s) were omitted."
+            (f"{len(result.inaccessible_paths):,} unavailable or changed path(s) omitted." if result.inaccessible_paths else "")
             + duplicate_note
         )
         if result.inaccessible_paths:
@@ -802,6 +797,8 @@ class CleanupPage(QWidget):
         source_index = self.recommendation_proxy.mapToSource(current_index)
         row = self.recommendation_model.recommendation_at(source_index.row())
         self._selected_row = row
+        self.details_toggle.setEnabled(True)
+        self.detail_panel.setVisible(self.details_toggle.isChecked())
         self.detail_title.setText(f"{row.category}: {row.title}")
         self.detail_title.setToolTip("\n".join(row.paths))
         self.detail_reason_label.setText(row.reason)
@@ -821,7 +818,7 @@ class CleanupPage(QWidget):
             else ""
         )
         self.detail_paths.setPlainText(paths_text)
-        self.detail_paths.setToolTip("\n".join(row.paths))
+        self.detail_paths.setToolTip(safe_tooltip("\n".join(row.paths)))
         self.path_selector.blockSignals(True)
         self.path_selector.clear()
         if len(row.paths) > 1:
@@ -837,6 +834,8 @@ class CleanupPage(QWidget):
 
     def _clear_details(self) -> None:
         self._selected_row = None
+        self.details_toggle.setEnabled(False)
+        self.detail_panel.hide()
         self.detail_title.setText("Recommendation details")
         self.detail_reason_label.setText("Select a recommendation to inspect its reason and threshold.")
         self.detail_condition_label.clear()

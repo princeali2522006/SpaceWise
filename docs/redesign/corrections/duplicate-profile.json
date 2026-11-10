@@ -1,0 +1,397 @@
+{
+  "python": "3.14.7",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cache_note": "Cold/warm hash cache only; OS caches are not flushed. Diagnostic instrumentation is separate.",
+  "cases": {
+    "small": {
+      "files": 417,
+      "logical_bytes": 14856176,
+      "timing_seconds": {
+        "empty_hash_cache": {
+          "median": 1.0807147000159603,
+          "minimum": 1.0301327999914065,
+          "maximum": 7.734479300008388,
+          "samples": [
+            7.734479300008388,
+            1.0807147000159603,
+            1.0301327999914065
+          ]
+        },
+        "populated_hash_cache": {
+          "median": 0.11798939999425784,
+          "minimum": 0.1162966999982018,
+          "maximum": 0.1294499000068754,
+          "samples": [
+            0.11798939999425784,
+            0.1162966999982018,
+            0.1294499000068754
+          ]
+        }
+      },
+      "diagnostic_instrumented": {
+        "empty_hash_cache": {
+          "seconds": {
+            "sample": 0.02122379987849854,
+            "cache_get": 0.024574899958679453,
+            "sha256": 0.20124839968048036,
+            "cache_store": 0.6422344000893645
+          },
+          "calls": {
+            "sample": 384,
+            "sha256": 288,
+            "cache_store": 288
+          },
+          "bytes": {
+            "sample": 12582912,
+            "sha256": 9437184
+          },
+          "cache_hits": 0,
+          "cache_misses": 384,
+          "progress_callbacks": 198,
+          "stage_seconds": {
+            "grouping": 0.010596700012683868,
+            "validating candidates": 0.010853799991309643,
+            "sampling candidates": 0.10943579999729991,
+            "verifying SHA-256": 0.933910799853038,
+            "validating file paths": 0.009420000162208453,
+            "finalizing results": 0.00012680000509135425,
+            "complete": 0.00036700000055134296
+          },
+          "profile": [
+            {
+              "function": "_open_without_following_links",
+              "calls": 672,
+              "cumulative_seconds": 0.09632790000000001
+            },
+            {
+              "function": "_within_roots",
+              "calls": 417,
+              "cumulative_seconds": 0.007586300000000001
+            },
+            {
+              "function": "_same_file_version",
+              "calls": 2305,
+              "cumulative_seconds": 0.0015127
+            },
+            {
+              "function": "_cache_record_checksum",
+              "calls": 288,
+              "cumulative_seconds": 0.0030151
+            }
+          ],
+          "result": {
+            "groups": 96,
+            "candidates": 385,
+            "hashed": 288,
+            "cache_reused": 0,
+            "read_bytes": 22020096,
+            "savings_bytes": 6291456
+          }
+        },
+        "populated_hash_cache": {
+          "seconds": {
+            "sample": 0.02376699962769635,
+            "cache_get": 0.038157299713930115
+          },
+          "calls": {
+            "sample": 384
+          },
+          "bytes": {
+            "sample": 12582912
+          },
+          "cache_hits": 288,
+          "cache_misses": 96,
+          "progress_callbacks": 198,
+          "stage_seconds": {
+            "grouping": 0.008389299997361377,
+            "validating candidates": 0.007361299998592585,
+            "sampling candidates": 0.1248996999929659,
+            "verifying SHA-256": 0.0010465999657753855,
+            "validating file paths": 0.003837000025669113,
+            "finalizing results": 0.00011910000466741621,
+            "complete": 0.00027970000519417226
+          },
+          "profile": [
+            {
+              "function": "_open_without_following_links",
+              "calls": 384,
+              "cumulative_seconds": 0.0395287
+            },
+            {
+              "function": "_within_roots",
+              "calls": 417,
+              "cumulative_seconds": 0.0077911000000000005
+            },
+            {
+              "function": "_same_file_version",
+              "calls": 1441,
+              "cumulative_seconds": 0.0006774000000000001
+            },
+            {
+              "function": "_cache_record_checksum",
+              "calls": 288,
+              "cumulative_seconds": 0.0020069000000000003
+            }
+          ],
+          "result": {
+            "groups": 96,
+            "candidates": 385,
+            "hashed": 0,
+            "cache_reused": 288,
+            "read_bytes": 12582912,
+            "savings_bytes": 6291456
+          }
+        },
+        "after_fixture_mutation": {
+          "seconds": {
+            "sample": 0.02137919995584525,
+            "cache_get": 0.04024770014802925
+          },
+          "calls": {
+            "sample": 384
+          },
+          "bytes": {
+            "sample": 12582912
+          },
+          "cache_hits": 287,
+          "cache_misses": 97,
+          "progress_callbacks": 198,
+          "stage_seconds": {
+            "grouping": 0.00897989998338744,
+            "validating candidates": 0.0048123000015039,
+            "sampling candidates": 0.13828680000733584,
+            "verifying SHA-256": 0.0011593000963330269,
+            "validating file paths": 0.004378099896712229,
+            "finalizing results": 0.00013160001253709197,
+            "complete": 0.0003299999807495624
+          },
+          "profile": [
+            {
+              "function": "_open_without_following_links",
+              "calls": 384,
+              "cumulative_seconds": 0.0521053
+            },
+            {
+              "function": "_within_roots",
+              "calls": 417,
+              "cumulative_seconds": 0.0083817
+            },
+            {
+              "function": "_same_file_version",
+              "calls": 1440,
+              "cumulative_seconds": 0.0006188000000000001
+            },
+            {
+              "function": "_cache_record_checksum",
+              "calls": 287,
+              "cumulative_seconds": 0.0020629000000000003
+            }
+          ],
+          "result": {
+            "groups": 96,
+            "candidates": 385,
+            "hashed": 0,
+            "cache_reused": 287,
+            "read_bytes": 12582912,
+            "savings_bytes": 6258688
+          }
+        }
+      }
+    },
+    "large": {
+      "files": 19,
+      "logical_bytes": 79691776,
+      "timing_seconds": {
+        "empty_hash_cache": {
+          "median": 0.18937999999616295,
+          "minimum": 0.16763449998688884,
+          "maximum": 0.3875996000133455,
+          "samples": [
+            0.3875996000133455,
+            0.16763449998688884,
+            0.18937999999616295
+          ]
+        },
+        "populated_hash_cache": {
+          "median": 0.008783500001300126,
+          "minimum": 0.008427199994912371,
+          "maximum": 0.009924400015734136,
+          "samples": [
+            0.009924400015734136,
+            0.008783500001300126,
+            0.008427199994912371
+          ]
+        }
+      },
+      "diagnostic_instrumented": {
+        "empty_hash_cache": {
+          "seconds": {
+            "sample": 0.0024006000021472573,
+            "cache_get": 0.0011449000157881528,
+            "sha256": 0.0885221999778878,
+            "cache_store": 0.04038710004533641
+          },
+          "calls": {
+            "sample": 18,
+            "sha256": 18,
+            "cache_store": 18
+          },
+          "bytes": {
+            "sample": 2359296,
+            "sha256": 75497472
+          },
+          "cache_hits": 0,
+          "cache_misses": 18,
+          "progress_callbacks": 18,
+          "stage_seconds": {
+            "grouping": 0.0006490999949164689,
+            "validating candidates": 0.006824499985668808,
+            "sampling candidates": 0.0066340000194031745,
+            "verifying SHA-256": 0.13547690003179014,
+            "validating file paths": 0.0006324999558273703,
+            "finalizing results": 2.400000812485814e-05,
+            "complete": 0.0001973999897018075
+          },
+          "profile": [
+            {
+              "function": "_open_without_following_links",
+              "calls": 36,
+              "cumulative_seconds": 0.0057634
+            },
+            {
+              "function": "_within_roots",
+              "calls": 19,
+              "cumulative_seconds": 0.00043860000000000004
+            },
+            {
+              "function": "_same_file_version",
+              "calls": 127,
+              "cumulative_seconds": 9.09e-05
+            },
+            {
+              "function": "_cache_record_checksum",
+              "calls": 18,
+              "cumulative_seconds": 0.00023850000000000002
+            }
+          ],
+          "result": {
+            "groups": 6,
+            "candidates": 19,
+            "hashed": 18,
+            "cache_reused": 0,
+            "read_bytes": 77856768,
+            "savings_bytes": 25165824
+          }
+        },
+        "populated_hash_cache": {
+          "seconds": {
+            "sample": 0.0023490000457968563,
+            "cache_get": 0.0016727000183891505
+          },
+          "calls": {
+            "sample": 18
+          },
+          "bytes": {
+            "sample": 2359296
+          },
+          "cache_hits": 18,
+          "cache_misses": 0,
+          "progress_callbacks": 18,
+          "stage_seconds": {
+            "grouping": 0.0008114999800454825,
+            "validating candidates": 0.003508900001179427,
+            "sampling candidates": 0.006782400014344603,
+            "verifying SHA-256": 7.239996921271086e-05,
+            "validating file paths": 0.00025200002710334957,
+            "finalizing results": 1.920000067912042e-05,
+            "complete": 8.159998105838895e-05
+          },
+          "profile": [
+            {
+              "function": "_open_without_following_links",
+              "calls": 18,
+              "cumulative_seconds": 0.0017011
+            },
+            {
+              "function": "_within_roots",
+              "calls": 19,
+              "cumulative_seconds": 0.0004667
+            },
+            {
+              "function": "_same_file_version",
+              "calls": 73,
+              "cumulative_seconds": 2.9500000000000002e-05
+            },
+            {
+              "function": "_cache_record_checksum",
+              "calls": 18,
+              "cumulative_seconds": 0.0001139
+            }
+          ],
+          "result": {
+            "groups": 6,
+            "candidates": 19,
+            "hashed": 0,
+            "cache_reused": 18,
+            "read_bytes": 2359296,
+            "savings_bytes": 25165824
+          }
+        },
+        "after_fixture_mutation": {
+          "seconds": {
+            "sample": 0.0021429999615065753,
+            "cache_get": 0.005202699918299913
+          },
+          "calls": {
+            "sample": 18
+          },
+          "bytes": {
+            "sample": 2359296
+          },
+          "cache_hits": 17,
+          "cache_misses": 1,
+          "progress_callbacks": 18,
+          "stage_seconds": {
+            "grouping": 0.00045640001189894974,
+            "validating candidates": 0.0009578999888617545,
+            "sampling candidates": 0.021137100004125386,
+            "verifying SHA-256": 7.379997987300158e-05,
+            "validating file paths": 0.0002353000163566321,
+            "finalizing results": 2.680000034160912e-05,
+            "complete": 0.00013770000077784061
+          },
+          "profile": [
+            {
+              "function": "_open_without_following_links",
+              "calls": 18,
+              "cumulative_seconds": 0.012608900000000001
+            },
+            {
+              "function": "_within_roots",
+              "calls": 19,
+              "cumulative_seconds": 0.0003345
+            },
+            {
+              "function": "_same_file_version",
+              "calls": 72,
+              "cumulative_seconds": 3.08e-05
+            },
+            {
+              "function": "_cache_record_checksum",
+              "calls": 17,
+              "cumulative_seconds": 0.00010740000000000001
+            }
+          ],
+          "result": {
+            "groups": 5,
+            "candidates": 19,
+            "hashed": 0,
+            "cache_reused": 17,
+            "read_bytes": 2359296,
+            "savings_bytes": 20971520
+          }
+        }
+      }
+    }
+  }
+}

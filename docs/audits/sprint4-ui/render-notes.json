@@ -1,0 +1,230 @@
+{
+  "fonts": [
+    {
+      "file": "segoeui.ttf",
+      "loaded": true
+    },
+    {
+      "file": "segoeuib.ttf",
+      "loaded": true
+    },
+    {
+      "file": "segoeuii.ttf",
+      "loaded": true
+    },
+    {
+      "file": "seguisb.ttf",
+      "loaded": true
+    },
+    {
+      "file": "seguisym.ttf",
+      "loaded": true
+    }
+  ],
+  "captures": [
+    {
+      "capture": "01-overview-empty",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "02-cleanup-empty",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "03-overview-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "04-explorer-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "05-duplicates-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "06-cleanup-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "07-history-results",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "08-settings",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        760
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "09-explorer-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        695,
+        620
+      ],
+      "potential_single_line_clipping": [
+        {
+          "text": "Browse the files from your most recent scan.",
+          "label_width": 148,
+          "text_width": 232
+        }
+      ]
+    },
+    {
+      "capture": "10-cleanup-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        695,
+        620
+      ],
+      "potential_single_line_clipping": []
+    },
+    {
+      "capture": "11-duplicates-progress-minimum",
+      "requested_size": [
+        900,
+        620
+      ],
+      "actual_size": [
+        900,
+        620
+      ],
+      "page_size": [
+        695,
+        620
+      ],
+      "potential_single_line_clipping": [
+        {
+          "text": "SHA-256 verification: Candidates: 100 \u00b7 Processed: 12 \u00b7 SHA-256 hashed: 3 \u00b7 Read: 1.0 GB \u00b7 Skipped: 1 \u00b7 Cache reused: 2 \u00b7 Elapsed: 63.2 s",
+          "label_width": 406,
+          "text_width": 696
+        }
+      ]
+    },
+    {
+      "capture": "12-saved-scan-banner",
+      "requested_size": [
+        1180,
+        760
+      ],
+      "actual_size": [
+        1180,
+        760
+      ],
+      "page_size": [
+        975,
+        707
+      ],
+      "potential_single_line_clipping": []
+    }
+  ]
+}

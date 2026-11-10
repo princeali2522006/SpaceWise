@@ -4,10 +4,8 @@ from datetime import datetime
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QComboBox,
     QFrame,
     QHBoxLayout,
-    QLabel,
     QLineEdit,
     QPushButton,
     QScrollArea,
@@ -15,6 +13,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from ui.components import SelectionCombo as QComboBox
+from ui.components import PlainLabel as QLabel, PageHeader, page_layout, safe_tooltip
 
 from core.history import ScanHistoryStats, ScanHistorySummary
 from ui.formatting import format_size
@@ -31,27 +32,22 @@ class HistoryPage(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(26, 22, 26, 22)
-        layout.setSpacing(12)
+        layout = page_layout(self, 12)
 
-        title = QLabel("Scan History")
-        title.setObjectName("pageTitle")
-        subtitle = QLabel("Completed scans saved on this device.")
-        subtitle.setObjectName("mutedText")
-        layout.addWidget(title)
-        layout.addWidget(subtitle)
+        layout.addWidget(PageHeader("History", "Revisit completed scans saved on this device."))
 
         toolbar = QHBoxLayout()
         self.search_input = QLineEdit()
         self.search_input.setObjectName("searchInput")
         self.search_input.setPlaceholderText("Search scan locations")
         self.search_input.setAccessibleName("Search scan history")
+        self.search_input.setClearButtonEnabled(True)
         self.search_input.textChanged.connect(self._search_changed)
         self.search_input.returnPressed.connect(self._confirm_search)
         toolbar.addWidget(self.search_input, 1)
         toolbar.addWidget(QLabel("Sort"))
         self.sort_combo = QComboBox()
+        self.sort_combo.setAccessibleName("Sort saved scans")
         self.sort_combo.addItems(
             ("Newest first", "Oldest first", "Largest scans", "Most files")
         )
@@ -79,7 +75,7 @@ class HistoryPage(QWidget):
         self.cards_container = QWidget()
         self.cards_layout = QVBoxLayout(self.cards_container)
         self.cards_layout.setContentsMargins(0, 0, 0, 0)
-        self.cards_layout.setSpacing(9)
+        self.cards_layout.setSpacing(12)
         self.scroll_area.setWidget(self.cards_container)
         layout.addWidget(self.scroll_area, 1)
 
@@ -241,8 +237,8 @@ class HistoryPage(QWidget):
             card = QFrame()
             card.setObjectName("historyCard")
             card_layout = QVBoxLayout(card)
-            card_layout.setContentsMargins(14, 11, 14, 11)
-            card_layout.setSpacing(5)
+            card_layout.setContentsMargins(16, 12, 16, 12)
+            card_layout.setSpacing(8)
 
             heading = QHBoxLayout()
             scope = QLabel(record.scan_scope)
@@ -265,6 +261,7 @@ class HistoryPage(QWidget):
                 f"Saved {self._format_date(record.saved_at)}"
             )
             metrics.setObjectName("mutedText")
+            metrics.setWordWrap(True)
             card_layout.addWidget(metrics)
             if record.load_error:
                 integrity_note = QLabel(record.load_error)
@@ -287,10 +284,10 @@ class HistoryPage(QWidget):
             actions = QHBoxLayout()
             actions.addStretch()
             open_button = QPushButton("Open Scan")
-            open_button.setObjectName("secondaryButton")
+            open_button.setObjectName("primaryButton")
             open_button.setEnabled(record.load_error is None)
             if record.load_error:
-                open_button.setToolTip(record.load_error)
+                open_button.setToolTip(safe_tooltip(record.load_error))
             open_button.clicked.connect(
                 lambda _checked=False, scan_id=record.scan_id: self.open_scan_requested.emit(
                     scan_id
@@ -310,6 +307,9 @@ class HistoryPage(QWidget):
                     scan_id
                 )
             )
+            for button in (open_button, rescan_button, delete_button):
+                button.setCursor(Qt.CursorShape.PointingHandCursor if button.isEnabled() else Qt.CursorShape.ArrowCursor)
+            delete_button.setToolTip("Remove saved metadata from History only. Scanned files are not changed.")
             actions.addWidget(open_button)
             actions.addWidget(rescan_button)
             actions.addWidget(delete_button)

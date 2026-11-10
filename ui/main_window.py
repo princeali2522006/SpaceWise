@@ -3,20 +3,17 @@
 from datetime import datetime
 
 from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QColor, QCloseEvent, QPainter, QPen
+from PySide6.QtGui import QColor, QCloseEvent, QPainter, QPen, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractSpinBox,
     QButtonGroup,
     QApplication,
-    QComboBox,
     QFileDialog,
     QFrame,
     QHeaderView,
     QHBoxLayout,
-    QLabel,
     QMainWindow,
-    QMessageBox,
     QProxyStyle,
     QStyle,
     QPushButton,
@@ -26,6 +23,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from ui.components import SelectionCombo as QComboBox
+from ui.components import PlainLabel as QLabel, MessageBox as QMessageBox
 
 from core.discovery import discover_local_drives, discover_user_folders, refresh_drive_usage
 from core.duplicates import DuplicateAnalysis, DuplicateProgress
@@ -39,11 +39,13 @@ from ui.explorer_page import ExplorerPage
 from ui.formatting import format_size
 from ui.history_page import HistoryPage
 from ui.placeholder_page import PlaceholderPage
+from ui.design import STYLESHEET
+from ui.components import nav_icon
 from ui.worker import CleanupWorker, DuplicateWorker, ScanHistoryWorker, ScanWorker
 
 
 SECTIONS = (
-    ("Dashboard", "⌂"),
+    ("Overview", "⌂"),
     ("Explorer", "▤"),
     ("Duplicates", "▢"),
     ("Cleanup", "♧"),
@@ -125,14 +127,14 @@ class MainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(205)
+        sidebar.setFixedWidth(184)
         sidebar_layout = QVBoxLayout(sidebar)
-        sidebar_layout.setContentsMargins(14, 18, 14, 16)
-        sidebar_layout.setSpacing(7)
-        brand = QLabel("▱  SpaceWise")
+        sidebar_layout.setContentsMargins(12, 16, 12, 16)
+        sidebar_layout.setSpacing(4)
+        brand = QLabel("SpaceWise")
         brand.setObjectName("brand")
         sidebar_layout.addWidget(brand)
-        sidebar_layout.addSpacing(18)
+        sidebar_layout.addSpacing(16)
 
         self.stack = QStackedWidget()
         self.dashboard = DashboardPage()
@@ -152,7 +154,12 @@ class MainWindow(QMainWindow):
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
         for index, (label, icon) in enumerate(SECTIONS):
-            button = QPushButton(f"{icon}    {label}")
+            button = QPushButton(label)
+            button.setIcon(nav_icon(index))
+            button.setAccessibleName(label)
+            button.setToolTip(f"{label} (Alt+{index + 1})")
+            shortcut = QShortcut(QKeySequence(f"Alt+{index + 1}"), self)
+            shortcut.activated.connect(button.click)
             button.setObjectName("navButton")
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -160,7 +167,7 @@ class MainWindow(QMainWindow):
             self.nav_buttons.append(button)
             sidebar_layout.addWidget(button)
         sidebar_layout.addStretch()
-        version = QLabel("SpaceWise  •  Sprint 3")
+        version = QLabel("Read-only storage insights")
         version.setObjectName("sidebarFooter")
         sidebar_layout.addWidget(version)
 
@@ -192,9 +199,10 @@ class MainWindow(QMainWindow):
         self.saved_scan_banner = QFrame()
         self.saved_scan_banner.setObjectName("savedScanBanner")
         banner_layout = QHBoxLayout(self.saved_scan_banner)
-        banner_layout.setContentsMargins(18, 8, 18, 8)
+        banner_layout.setContentsMargins(16, 8, 16, 8)
         self.saved_scan_label = QLabel()
         self.saved_scan_label.setObjectName("mutedText")
+        self.saved_scan_label.setWordWrap(True)
         banner_layout.addWidget(self.saved_scan_label, 1)
         self.rescan_saved_button = QPushButton("Rescan Location")
         self.rescan_saved_button.setObjectName("secondaryButton")
@@ -214,198 +222,7 @@ class MainWindow(QMainWindow):
         if not isinstance(QApplication.style(), _ChevronProxyStyle):
             self.__class__._chevron_style = _ChevronProxyStyle(QApplication.style())
             QApplication.setStyle(self.__class__._chevron_style)
-        self.setStyleSheet(
-            """
-            QWidget {
-                background: #ffffff;
-                color: #17191d;
-                font-family: "Segoe UI";
-                font-size: 10pt;
-            }
-            #sidebar { background: #f6f7f9; border-right: 1px solid #e7e9ed; }
-            #brand { font-size: 16pt; font-weight: 700; padding: 2px 6px; }
-            #sidebarFooter { color: #9aa1ab; font-size: 8pt; padding: 8px 5px; }
-            #historyCard { background: #ffffff; border: 1px solid #e7e9ed; border-radius: 8px; }
-            #savedScanBanner { background: #f6f7f9; border-bottom: 1px solid #e7e9ed; }
-            #historyWarning { color: #8b4b12; font-size: 9pt; }
-            QPushButton#navButton {
-                text-align: left; padding: 10px 11px; border: 0; border-radius: 7px;
-                color: #434953; background: transparent; font-size: 9.5pt;
-            }
-            QPushButton#navButton:enabled:hover { background: #eceef2; }
-            QPushButton#navButton:enabled:pressed { background: #e1e3e7; }
-            QPushButton#navButton:checked { background: #e7e9ed; color: #17191d; font-weight: 600; }
-            QPushButton#navButton:focus { border: 1px solid #aeb3bc; }
-            QPushButton#navButton:disabled { color: #aeb3bc; }
-            #pageTitle { font-size: 20pt; font-weight: 700; }
-            #mutedText { color: #747c88; font-size: 9pt; }
-            #statCard, #panel, #emptyCard {
-                background: #ffffff; border: 1px solid #e7e9ed; border-radius: 10px;
-            }
-            #statValue { font-size: 18pt; font-weight: 650; }
-            #compactMetric { font-size: 16pt; font-weight: 650; }
-            #sectionTitle { font-size: 10.5pt; font-weight: 650; }
-            #legendName { font-size: 9pt; }
-            #emptyCard { background: #fbfbfc; }
-            #detailCard { background: #fafbfc; border: 1px solid #eceef1; border-radius: 7px; }
-            #scanStatus {
-                padding: 9px 12px; background: #f7f8fa; border: 1px solid #e7e9ed;
-                border-radius: 7px; color: #525a65;
-            }
-            QPushButton#categoryButton {
-                text-align: left; padding: 5px 7px; border: 0; border-radius: 5px;
-                background: transparent; font-size: 9pt;
-            }
-            QPushButton#categoryButton:enabled:hover { background: #f1f2f5; }
-            QPushButton#categoryButton:enabled:pressed { background: #e7e9ed; }
-            QPushButton#categoryButton:checked { background: #f1f2f5; font-weight: 600; }
-            QPushButton#categoryButton:focus { border: 1px solid #b8bec8; }
-            QLineEdit#searchInput {
-                padding: 8px 10px; border: 1px solid #dfe2e7; border-radius: 7px;
-                background: white; selection-background-color: #e9edf7;
-            }
-            QLineEdit#searchInput:focus { border: 1px solid #8ca4d7; }
-            QPushButton {
-                border-radius: 7px; padding: 9px 15px; font-weight: 600;
-                background: #ffffff; border: 1px solid #dfe2e7; color: #17191d;
-            }
-            QPushButton#primaryButton { background: #17191d; color: white; border: 1px solid #17191d; }
-            QPushButton:enabled:hover { background: #f1f2f5; border-color: #c8ccd3; }
-            QPushButton:enabled:pressed { background: #e5e7eb; border-color: #b9bec7; }
-            QPushButton:focus { border: 1px solid #8ca4d7; }
-            QPushButton:disabled {
-                color: #9ba1aa; background: #f1f2f4; border-color: #e1e3e7;
-            }
-            QPushButton#primaryButton:enabled:hover { background: #35383f; border-color: #35383f; }
-            QPushButton#primaryButton:enabled:pressed { background: #4a4d54; border-color: #4a4d54; }
-            QPushButton#primaryButton:focus { border: 1px solid #8ca4d7; }
-            QPushButton#primaryButton:disabled {
-                color: #e4e5e7; background: #8e9299; border-color: #8e9299;
-            }
-            QPushButton#secondaryButton:enabled:hover { background: #f6f7f9; }
-            QPushButton#secondaryButton:enabled:pressed { background: #e9ebef; }
-            QPushButton#secondaryButton:focus { border: 1px solid #8ca4d7; }
-            QPushButton#thresholdButton {
-                font-size: 15pt; padding: 2px; border-radius: 7px;
-            }
-            QLineEdit, QComboBox, QSpinBox {
-                padding: 7px 9px; border: 1px solid #dfe2e7; border-radius: 7px;
-                background: #ffffff; selection-background-color: #e9edf7;
-            }
-            QComboBox::drop-down {
-                subcontrol-origin: padding; subcontrol-position: top right;
-                width: 26px; border: none; border-left: 1px solid #eceef1;
-                border-top-right-radius: 6px; border-bottom-right-radius: 6px;
-            }
-            QComboBox QAbstractItemView {
-                background: #ffffff; color: #17191d;
-                border: 1px solid #dfe2e7; selection-background-color: #e9edf2;
-                selection-color: #17191d; outline: none;
-            }
-            QSpinBox::up-button, QSpinBox::down-button {
-                subcontrol-origin: border; width: 20px; border: none;
-                background: transparent;
-            }
-            QSpinBox::up-button {
-                subcontrol-position: top right; border-top-right-radius: 6px;
-            }
-            QSpinBox::down-button {
-                subcontrol-position: bottom right; border-bottom-right-radius: 6px;
-            }
-            QSpinBox::up-arrow {
-                width: 0; height: 0;
-                border-left: 4px solid transparent; border-right: 4px solid transparent;
-                border-bottom: 5px solid #656c76;
-            }
-            QSpinBox::down-arrow {
-                width: 0; height: 0;
-                border-left: 4px solid transparent; border-right: 4px solid transparent;
-                border-top: 5px solid #656c76;
-            }
-            QSpinBox::up-button:enabled:hover, QSpinBox::down-button:enabled:hover {
-                background: #f1f2f5;
-            }
-            QPlainTextEdit {
-                padding: 6px 8px; border: 1px solid #dfe2e7; border-radius: 7px;
-                background: #ffffff;
-            }
-            QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus {
-                border: 1px solid #8ca4d7;
-            }
-            QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QPlainTextEdit:disabled {
-                color: #9ba1aa; background: #f1f2f4; border-color: #e1e3e7;
-            }
-            QHeaderView::section {
-                padding: 6px 8px;
-                background: #f3f5f7;
-                border: 0;
-                border-bottom: 1px solid #e7e9ed;
-            }
-            QTableView::item, QTableWidget::item {
-                padding: 4px 6px;
-            }
-            QComboBox:enabled:hover { border-color: #c8ccd3; background: #fafbfc; }
-            QLineEdit:enabled:hover, QSpinBox:enabled:hover, QPlainTextEdit:enabled:hover {
-                border-color: #c8ccd3;
-            }
-            QScrollBar:vertical, QScrollBar:horizontal {
-                background: #f7f8fa; border: 1px solid #e7e9ed; border-radius: 5px;
-            }
-            QScrollBar:vertical { width: 12px; margin: 2px; }
-            QScrollBar:horizontal { height: 12px; margin: 2px; }
-            QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
-                background: #c9cdd4; border-radius: 4px; min-height: 24px; min-width: 24px;
-            }
-            QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {
-                background: #aeb4bd;
-            }
-            QScrollBar::add-line, QScrollBar::sub-line {
-                border: none; background: #f1f2f5;
-            }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 10px; }
-            QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 10px; }
-            QCheckBox:enabled:hover { color: #17191d; }
-            QCheckBox:focus { border: 1px solid #858b95; border-radius: 3px; }
-            QCheckBox:disabled { color: #9ba1aa; }
-            QCheckBox::indicator:hover { border-color: #858b95; background: #f1f2f5; }
-            QLabel#pathBanner {
-                padding: 10px 12px; background: #f7f8fa; border: 1px solid #e7e9ed;
-                border-radius: 7px; color: #525a65;
-            }
-            QProgressBar#scanProgress {
-                border: none; border-radius: 2px; background: #eceef2;
-            }
-            QProgressBar#scanProgress::chunk { background: #202328; border-radius: 2px; }
-            QTableView, QTableWidget {
-                border: 1px solid #e7e9ed; border-radius: 8px; alternate-background-color: #fafbfc;
-            }
-            QTableView:focus, QTableWidget:focus { border: 1px solid #8ca4d7; }
-            QHeaderView::section {
-                background: #f7f8fa; color: #616975; border: none;
-                border-bottom: 1px solid #e7e9ed; padding: 9px; font-weight: 600;
-            }
-            QHeaderView#sortableHeader::section:hover { background: #eceef2; }
-            QTableView::item, QTableWidget::item { padding: 7px; border-bottom: 1px solid #f0f1f3; }
-            QTableView#fileTable::item:hover,
-            QTableView#duplicateGroupsTable::item:hover,
-            QTableView#duplicatePathsTable::item:hover,
-            QTableView#cleanupRecommendationsTable::item:hover {
-                background: #f3f4f6; color: #17191d;
-            }
-            QTableWidget::item:hover { background: #f3f4f6; color: #17191d; }
-            QTableView::item:selected, QTableWidget::item:selected {
-                background: #dbe5fa; color: #17191d;
-            }
-            QTableView#duplicateGroupsTable::item:selected {
-                border-left: 3px solid #5579bd;
-            }
-            #comingSoon { font-size: 19pt; font-weight: 650; }
-            QScrollArea { border: none; }
-            #analysisProgressPanel {
-                background: #f7f8fa; border: 1px solid #e7e9ed; border-radius: 8px;
-            }
-            """
-        )
+        self.setStyleSheet(STYLESHEET)
         for control in self.findChildren(QAbstractButton):
             self._set_interactive_cursor(control)
             control.installEventFilter(self)
@@ -647,7 +464,7 @@ class MainWindow(QMainWindow):
 
     def _duplicates_progress(self, progress: object) -> None:
         if isinstance(progress, DuplicateProgress):
-            self.duplicates.set_progress(progress)
+            self.duplicates.queue_progress(progress)
 
     def _duplicates_finished(self) -> None:
         self.duplicate_worker = None
