@@ -171,7 +171,7 @@ test_measurement_repetitions_separate_tracing_from_timing (test_scan_benchmark.S
 test_readable_output_and_real_measurements (test_scan_benchmark.ScanBenchmarkTests.test_readable_output_and_real_measurements) ... ok
 test_tracing_stops_if_scan_fails (test_scan_benchmark.ScanBenchmarkTests.test_tracing_stops_if_scan_fails) ... ok
 test_validation_rejects_corrupted_results (test_scan_benchmark.ScanBenchmarkTests.test_validation_rejects_corrupted_results) ... ok
-test_all_six_navigation_pages_remain_available (test_scan_modes.ScanModeTests.test_all_six_navigation_pages_remain_available) ... ok
+test_all_original_navigation_pages_and_insights_remain_available (test_scan_modes.ScanModeTests.test_all_original_navigation_pages_and_insights_remain_available) ... ok
 test_cancel_keeps_last_completed_dashboard_and_explorer_result (test_scan_modes.ScanModeTests.test_cancel_keeps_last_completed_dashboard_and_explorer_result) ... ok
 test_drive_scan_keeps_os_usage_separate_from_scanned_files (test_scan_modes.ScanModeTests.test_drive_scan_keeps_os_usage_separate_from_scanned_files) ... ok
 test_duplicate_analysis_can_be_limited_to_known_personal_roots (test_scan_modes.ScanModeTests.test_duplicate_analysis_can_be_limited_to_known_personal_roots) ... ok
@@ -189,11 +189,11 @@ test_my_files_scan_deduplicates_overlapping_known_folder_roots (test_scan_modes.
 test_old_duplicate_result_without_timing_does_not_invent_duration (test_scan_modes.ScanModeTests.test_old_duplicate_result_without_timing_does_not_invent_duration) ... ok
 test_access_denied_directory_is_reported_and_other_files_are_counted (test_scanner.ScanFolderTests.test_access_denied_directory_is_reported_and_other_files_are_counted) ... ok
 test_cancelled_scan_raises_without_returning_partial_results (test_scanner.ScanFolderTests.test_cancelled_scan_raises_without_returning_partial_results) ... ok
-test_directory_symlinks_are_not_counted_or_traversed (test_scanner.ScanFolderTests.test_directory_symlinks_are_not_counted_or_traversed) ... skipped "Directory symlink creation unavailable: [WinError 1314] A required privilege is not held by the client: 'C:\\\\Users\\\\ahmed\\\\AppData\\\\Local\\\\Temp\\\\tmpm1uv2p92\\\\target' -> 'C:\\\\Users\\\\ahmed\\\\AppData\\\\Local\\\\Temp\\\\tmpm1uv2p92\\\\root\\\\linked'"
+test_directory_symlinks_are_not_counted_or_traversed (test_scanner.ScanFolderTests.test_directory_symlinks_are_not_counted_or_traversed) ... skipped "Directory symlink creation unavailable: [WinError 1314] A required privilege is not held by the client: 'C:\\\\Users\\\\ahmed\\\\AppData\\\\Local\\\\Temp\\\\tmpii9orpgo\\\\target' -> 'C:\\\\Users\\\\ahmed\\\\AppData\\\\Local\\\\Temp\\\\tmpii9orpgo\\\\root\\\\linked'"
 test_disjoint_roots_keep_same_named_subfolder_totals_separate (test_scanner.ScanFolderTests.test_disjoint_roots_keep_same_named_subfolder_totals_separate) ... ok
 test_drive_metadata_is_separate_from_scanned_file_size (test_scanner.ScanFolderTests.test_drive_metadata_is_separate_from_scanned_file_size) ... ok
 test_empty_folder_has_zero_totals_and_no_categories (test_scanner.ScanFolderTests.test_empty_folder_has_zero_totals_and_no_categories) ... ok
-test_file_symlink_is_not_counted_or_followed (test_scanner.ScanFolderTests.test_file_symlink_is_not_counted_or_followed) ... skipped "File symlink creation unavailable: [WinError 1314] A required privilege is not held by the client: 'C:\\\\Users\\\\ahmed\\\\AppData\\\\Local\\\\Temp\\\\tmpjxqrgbvo\\\\outside.txt' -> 'C:\\\\Users\\\\ahmed\\\\AppData\\\\Local\\\\Temp\\\\tmpjxqrgbvo\\\\root\\\\linked.txt'"
+test_file_symlink_is_not_counted_or_followed (test_scanner.ScanFolderTests.test_file_symlink_is_not_counted_or_followed) ... skipped "File symlink creation unavailable: [WinError 1314] A required privilege is not held by the client: 'C:\\\\Users\\\\ahmed\\\\AppData\\\\Local\\\\Temp\\\\tmpjrm95gfj\\\\outside.txt' -> 'C:\\\\Users\\\\ahmed\\\\AppData\\\\Local\\\\Temp\\\\tmpjrm95gfj\\\\root\\\\linked.txt'"
 test_hard_link_paths_are_counted_logically_and_reported_separately (test_scanner.ScanFolderTests.test_hard_link_paths_are_counted_logically_and_reported_separately) ... ok
 test_hidden_and_nested_files_are_counted_but_empty_folders_add_no_files (test_scanner.ScanFolderTests.test_hidden_and_nested_files_are_counted_but_empty_folders_add_no_files) ... ok
 test_invalid_root_coverage_and_final_progress (test_scanner.ScanFolderTests.test_invalid_root_coverage_and_final_progress) ... ok
@@ -255,6 +255,6 @@ test_filesystem_detection_uses_windows_volume_information (windows.test_scanner_
 test_unicode_and_long_paths_are_scanned_without_extended_prefixes (windows.test_scanner_windows.WindowsScannerIntegrationTests.test_unicode_and_long_paths_are_scanned_without_extended_prefixes) ... ok
 
 ----------------------------------------------------------------------
-Ran 255 tests in 10.907s
+Ran 255 tests in 10.201s
 
 OK (skipped=2)

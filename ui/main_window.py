@@ -32,12 +32,14 @@ from core.duplicates import DuplicateAnalysis, DuplicateProgress
 from core.history import ScanHistoryStats, ScanHistorySummary, default_history_path
 from core.recommendations import CleanupRecommendations, RecommendationProgress
 from core.scanner import DriveUsage, ScanProgress, ScanResult
+from core.insights import DuplicateEvidence, CleanupEvidence
 from ui.cleanup_page import CleanupPage
 from ui.dashboard_page import DashboardPage
 from ui.duplicates_page import DuplicatesPage
 from ui.explorer_page import ExplorerPage
 from ui.formatting import format_size
 from ui.history_page import HistoryPage
+from ui.insights_page import InsightsPage
 from ui.placeholder_page import PlaceholderPage
 from ui.design import STYLESHEET
 from ui.components import nav_icon
@@ -49,10 +51,11 @@ SECTIONS = (
     ("Explorer", "▤"),
     ("Duplicates", "▢"),
     ("Cleanup", "♧"),
+    ("Insights", ""),
     ("History", "◷"),
     ("Settings", "⚙"),
 )
-HISTORY_PAGE_INDEX = 4
+HISTORY_PAGE_INDEX = 5
 
 
 class _ChevronProxyStyle(QProxyStyle):
@@ -100,6 +103,9 @@ class MainWindow(QMainWindow):
         self._fresh_scan_result: ScanResult | None = None
         self._fresh_duplicate_analysis: DuplicateAnalysis | None = None
         self._fresh_cleanup_recommendations: CleanupRecommendations | None = None
+        self._insight_duplicates = None
+        self._insight_cleanup = None
+        self._duplicate_run_scope = "All scanned paths"
         self.scan_worker: ScanWorker | None = None
         self.duplicate_worker: DuplicateWorker | None = None
         self.cleanup_worker: CleanupWorker | None = None
@@ -141,12 +147,14 @@ class MainWindow(QMainWindow):
         self.explorer = ExplorerPage()
         self.duplicates = DuplicatesPage()
         self.cleanup = CleanupPage()
+        self.insights = InsightsPage()
         self.history = HistoryPage()
         self.pages = [
             self.dashboard,
             self.explorer,
             self.duplicates,
             self.cleanup,
+            self.insights,
             self.history,
             PlaceholderPage("Settings", "Application preferences will be available here."),
         ]
@@ -185,6 +193,8 @@ class MainWindow(QMainWindow):
         self.duplicates.cancel_requested.connect(self.cancel_duplicate_analysis)
         self.cleanup.analyze_requested.connect(self.analyze_cleanup)
         self.cleanup.cancel_requested.connect(self.cancel_cleanup_analysis)
+        self.insights.navigate_requested.connect(self._navigate_insight)
+        self.insights.background_finished.connect(self._maybe_finish_close)
         self.dashboard.open_category_requested.connect(self.open_category_in_explorer)
         self.history.open_scan_requested.connect(self.open_historical_scan)
         self.history.rescan_requested.connect(self.rescan_historical_scan)
@@ -383,16 +393,19 @@ class MainWindow(QMainWindow):
             return
 
         personal_roots = discover_user_folders() if personal_only else None
+        self._duplicate_run_scope = "Windows user folders within this scan" if personal_only else "All scanned paths"
+        self._insight_duplicates = DuplicateEvidence(self.scan_result, None, "running", self._duplicate_run_scope)
         self.duplicates.set_analyzing()
         self.cleanup.set_duplicate_pending()
+        self._sync_insights()
         self.duplicate_worker = DuplicateWorker(
             self.scan_result.files,
             personal_roots=personal_roots,
         )
         self.duplicate_worker.completed.connect(self._duplicates_completed)
-        self.duplicate_worker.failed.connect(self.duplicates.set_failed)
+        self.duplicate_worker.failed.connect(self._insight_duplicate_failed)
         self.duplicate_worker.progress.connect(self._duplicates_progress)
-        self.duplicate_worker.cancelled.connect(self.duplicates.set_cancelled)
+        self.duplicate_worker.cancelled.connect(self._insight_duplicate_cancelled)
         self.duplicate_worker.finished.connect(self._duplicates_finished)
         self.duplicate_worker.start()
 
@@ -443,6 +456,9 @@ class MainWindow(QMainWindow):
             return
         self.cleanup.set_result(result)
         self._fresh_cleanup_recommendations = result
+        if self.scan_result is not None:
+            self._insight_cleanup = CleanupEvidence(self.scan_result, result)
+        self._sync_insights()
         if self.duplicates.analysis is not None:
             self.cleanup.set_duplicate_analysis(self.duplicates.analysis)
 
@@ -461,6 +477,38 @@ class MainWindow(QMainWindow):
         self.duplicates.set_result(result)
         self._fresh_duplicate_analysis = result
         self.cleanup.set_duplicate_analysis(result)
+        if self.scan_result is not None:
+            self._insight_duplicates = DuplicateEvidence(self.scan_result, result, scope=self._duplicate_run_scope)
+        self._sync_insights()
+
+    def _insight_duplicate_failed(self, message):
+        self.duplicates.set_failed(message)
+        if self.scan_result is not None:
+            self._insight_duplicates = DuplicateEvidence(self.scan_result, None, "failed", self._duplicate_run_scope)
+        self._sync_insights()
+
+    def _insight_duplicate_cancelled(self, message):
+        self.duplicates.set_cancelled(message)
+        if self.scan_result is not None:
+            self._insight_duplicates = DuplicateEvidence(self.scan_result, None, "cancelled", self._duplicate_run_scope)
+        self._sync_insights()
+
+    def _sync_insights(self):
+        self.insights.set_context(self.scan_result,
+            duplicates=None if self._is_historical_snapshot else self._insight_duplicates,
+            cleanup=None if self._is_historical_snapshot else self._insight_cleanup,
+            database_path=self.history_database_path, historical=self._is_historical_snapshot)
+
+    def _navigate_insight(self, destination, category):
+        if destination == "Explorer" and category:
+            self.open_category_in_explorer(category)
+            return
+        # Page-only navigation is deliberate: folder concentration is recursive,
+        # while Explorer's containing-folder filter is immediate-only.
+        index = next((index for index, item in enumerate(SECTIONS) if item[0] == destination), None)
+        if index is not None:
+            self.nav_buttons[index].setChecked(True)
+            self._navigate_to_page(index)
 
     def _duplicates_progress(self, progress: object) -> None:
         if isinstance(progress, DuplicateProgress):
@@ -478,6 +526,8 @@ class MainWindow(QMainWindow):
         self._fresh_scan_result = result
         self._fresh_duplicate_analysis = None
         self._fresh_cleanup_recommendations = None
+        self._insight_duplicates = None
+        self._insight_cleanup = None
         self._is_historical_snapshot = False
         self._historical_scan_id = None
         self.saved_scan_banner.hide()
@@ -487,6 +537,7 @@ class MainWindow(QMainWindow):
         self.cleanup.set_scan_result(result)
         self.dashboard.set_result(result)
         self.explorer.set_result(result)
+        self._sync_insights()
         self.history.set_busy(
             f"Saving {len(result.files):,} scanned-file records to history…"
         )
@@ -548,6 +599,7 @@ class MainWindow(QMainWindow):
         self._historical_scan_id = None
         self.saved_scan_banner.hide()
         self.scan_result = self._fresh_scan_result
+        self._sync_insights()
         if self.scan_result is None:
             self.dashboard.result = None
             self.dashboard.show_empty_state()
@@ -666,6 +718,7 @@ class MainWindow(QMainWindow):
                 records = payload[0]
                 if all(isinstance(record, ScanHistorySummary) for record in records):
                     self.history.set_records(records, payload[1])
+                    self.insights.refresh()
                     self._history_loaded = True
                     if action == "delete":
                         self.history.status_label.setText("Saved scan removed.")
@@ -708,6 +761,7 @@ class MainWindow(QMainWindow):
             )
             self.duplicates.set_historical_result(scan_result)
             self.cleanup.set_historical_result(scan_result)
+            self._sync_insights()
             try:
                 completed = datetime.fromisoformat(record.completed_at).astimezone()
                 completed_text = completed.strftime("%b %d, %Y")
@@ -760,7 +814,7 @@ class MainWindow(QMainWindow):
     def _maybe_finish_close(self) -> None:
         if not self._close_after_scan:
             return
-        if self._scan_or_analysis_running() or any(
+        if self.insights.is_running() or self._scan_or_analysis_running() or any(
             worker.isRunning() for worker in self.history_workers
         ):
             return
@@ -817,8 +871,10 @@ class MainWindow(QMainWindow):
         )
         cleanup_running = self.cleanup_worker is not None and self.cleanup_worker.isRunning()
         history_running = any(worker.isRunning() for worker in self.history_workers)
-        if scan_running or duplicates_running or cleanup_running or history_running:
+        insights_running = self.insights.is_running()
+        if scan_running or duplicates_running or cleanup_running or history_running or insights_running:
             self._close_after_scan = True
+            self.insights.cancel()
             if scan_running:
                 self.scan_worker.cancel()
             if duplicates_running:

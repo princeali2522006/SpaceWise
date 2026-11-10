@@ -85,7 +85,7 @@ class RedesignTests(unittest.TestCase):
         self.app.processEvents()
         self.assertEqual(window.stack.currentIndex(), 1)
         self.assertTrue(window.nav_buttons[1].isChecked())
-        self.assertEqual(len(window.pages), 6)  # Retain the existing Settings destination.
+        self.assertEqual(len(window.pages), 7)  # Retain Settings and add Insights.
         for button in window.nav_buttons:
             self.assertFalse(button.icon().isNull())
             self.assertTrue(button.accessibleName())
