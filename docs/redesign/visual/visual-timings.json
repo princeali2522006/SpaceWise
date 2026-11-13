@@ -1,0 +1,47 @@
+{
+  "note": "Offscreen Fusion; three fresh/paint repetitions and ten cached deliveries. Input creation and insight generation excluded. Different report shapes; not a throughput comparison. No scans, hashes or SQL. Fresh timing includes clearing/rebuilding presentation; chart grab includes forced pixmap rendering.",
+  "results": [
+    {
+      "paths": 6,
+      "findings": 7,
+      "chart_slices": 4,
+      "fresh_presentation_ms": {
+        "median": 57.132899994030595,
+        "minimum": 50.56469999544788,
+        "maximum": 76.15120000264142
+      },
+      "cached_delivery_ms": {
+        "median": 0.06510000821435824,
+        "minimum": 0.05489999603014439,
+        "maximum": 3.031500003999099
+      },
+      "chart_grab_paint_ms": {
+        "median": 2.4338999937754124,
+        "minimum": 0.4965999978594482,
+        "maximum": 46.15629999898374
+      },
+      "category_rebuilds_during_cached_deliveries": 0
+    },
+    {
+      "paths": 100000,
+      "findings": 1,
+      "chart_slices": 1,
+      "fresh_presentation_ms": {
+        "median": 17.252099991310388,
+        "minimum": 15.808399999514222,
+        "maximum": 18.09480000520125
+      },
+      "cached_delivery_ms": {
+        "median": 0.3677499989862554,
+        "minimum": 0.302100001135841,
+        "maximum": 2.5400000013178214
+      },
+      "chart_grab_paint_ms": {
+        "median": 0.7914000016171485,
+        "minimum": 0.46949999523349106,
+        "maximum": 3.188999995472841
+      },
+      "category_rebuilds_during_cached_deliveries": 0
+    }
+  ]
+}

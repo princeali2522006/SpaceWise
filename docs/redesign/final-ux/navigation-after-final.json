@@ -1,0 +1,716 @@
+{
+  "note": "42 synthetic mouse interactions; three passes per size. Deliberate 50ms mouse hold. Paint event timings are offscreen Qt delivery, not native display/pixel latency. Negative after-release values mean painting occurred before release.",
+  "active_while_pressed": 42,
+  "milliseconds": {
+    "checked": {
+      "samples": 42,
+      "median": 2.5239000024157576,
+      "minimum": 1.032599997415673,
+      "maximum": 7.303399994270876
+    },
+    "page_changed": {
+      "samples": 42,
+      "median": 2.544449998822529,
+      "minimum": 1.046700002916623,
+      "maximum": 7.324699996388517
+    },
+    "active_button_paint": {
+      "samples": 42,
+      "median": 3.7094500003149733,
+      "minimum": 2.0048000005772337,
+      "maximum": 9.568199995555915
+    },
+    "destination_paint": {
+      "samples": 42,
+      "median": 4.770599996845704,
+      "minimum": 2.5000000023283064,
+      "maximum": 11.123999996925704
+    },
+    "active_button_paint_after_release": {
+      "samples": 42,
+      "median": -60.477250004623784,
+      "minimum": -71.97879999876022,
+      "maximum": -53.3584000004339
+    },
+    "destination_paint_after_release": {
+      "samples": 42,
+      "median": -59.570900000835536,
+      "minimum": -71.33929999690736,
+      "maximum": -52.86970000452129
+    }
+  },
+  "observations": [
+    {
+      "target": 1,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 0,
+      "checked": 3.269400003773626,
+      "page_changed": 3.2906999986153096,
+      "active_button_paint": 5.614599998807535,
+      "destination_paint": 6.497700000181794,
+      "active_while_pressed": true,
+      "release": 76.8413000041619,
+      "active_button_paint_after_release": -71.22670000535436,
+      "destination_paint_after_release": -70.3436000039801
+    },
+    {
+      "target": 2,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 0,
+      "checked": 4.0383999948971905,
+      "page_changed": 4.057999998622108,
+      "active_button_paint": 6.200799994985573,
+      "destination_paint": 7.03839999914635,
+      "active_while_pressed": true,
+      "release": 77.67969999986235,
+      "active_button_paint_after_release": -71.47890000487678,
+      "destination_paint_after_release": -70.641300000716
+    },
+    {
+      "target": 3,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 0,
+      "checked": 4.74670000403421,
+      "page_changed": 4.764600002090447,
+      "active_button_paint": 7.370600003923755,
+      "destination_paint": 8.081400002993178,
+      "active_while_pressed": true,
+      "release": 78.34270000603283,
+      "active_button_paint_after_release": -70.97210000210907,
+      "destination_paint_after_release": -70.26130000303965
+    },
+    {
+      "target": 4,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 0,
+      "checked": 4.014599995571189,
+      "page_changed": 4.031199998280499,
+      "active_button_paint": 8.330899996508379,
+      "destination_paint": 8.915300000808202,
+      "active_while_pressed": true,
+      "release": 71.5522999962559,
+      "active_button_paint_after_release": -63.22139999974752,
+      "destination_paint_after_release": -62.636999995447695
+    },
+    {
+      "target": 5,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 0,
+      "checked": 4.696500000136439,
+      "page_changed": 4.717699994216673,
+      "active_button_paint": 6.595599996217061,
+      "destination_paint": 7.50539999717148,
+      "active_while_pressed": true,
+      "release": 65.37679999746615,
+      "active_button_paint_after_release": -58.78120000124909,
+      "destination_paint_after_release": -57.87140000029467
+    },
+    {
+      "target": 6,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 0,
+      "checked": 1.3595000054920092,
+      "page_changed": 1.3803000038024038,
+      "active_button_paint": 3.010200001881458,
+      "destination_paint": 3.7584000019705854,
+      "active_while_pressed": true,
+      "release": 70.10150000132853,
+      "active_button_paint_after_release": -67.09129999944707,
+      "destination_paint_after_release": -66.34309999935795
+    },
+    {
+      "target": 0,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 0,
+      "checked": 2.2473999997600913,
+      "page_changed": 2.264299997477792,
+      "active_button_paint": 3.2796000014059246,
+      "destination_paint": 4.309500000090338,
+      "active_while_pressed": true,
+      "release": 63.808099999732804,
+      "active_button_paint_after_release": -60.52849999832688,
+      "destination_paint_after_release": -59.498599999642465
+    },
+    {
+      "target": 1,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 1,
+      "checked": 2.7765999984694645,
+      "page_changed": 2.7945999972871505,
+      "active_button_paint": 4.72260000242386,
+      "destination_paint": 5.687400000169873,
+      "active_while_pressed": true,
+      "release": 62.90330000047106,
+      "active_button_paint_after_release": -58.1806999980472,
+      "destination_paint_after_release": -57.21590000030119
+    },
+    {
+      "target": 2,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 1,
+      "checked": 4.779099996085279,
+      "page_changed": 4.840399997192435,
+      "active_button_paint": 9.568199995555915,
+      "destination_paint": 11.123999996925704,
+      "active_while_pressed": true,
+      "release": 79.8133999996935,
+      "active_button_paint_after_release": -70.24520000413759,
+      "destination_paint_after_release": -68.6894000027678
+    },
+    {
+      "target": 3,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 1,
+      "checked": 7.101100003637839,
+      "page_changed": 7.116599997971207,
+      "active_button_paint": 8.619400003226474,
+      "destination_paint": 9.248599999409635,
+      "active_while_pressed": true,
+      "release": 67.8087999986019,
+      "active_button_paint_after_release": -59.189399995375425,
+      "destination_paint_after_release": -58.560199999192264
+    },
+    {
+      "target": 4,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 1,
+      "checked": 1.4706000001751818,
+      "page_changed": 1.4989000046625733,
+      "active_button_paint": 3.013400004419964,
+      "destination_paint": 3.6264000009396113,
+      "active_while_pressed": true,
+      "release": 60.65580000722548,
+      "active_button_paint_after_release": -57.642400002805516,
+      "destination_paint_after_release": -57.02940000628587
+    },
+    {
+      "target": 5,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 1,
+      "checked": 7.303399994270876,
+      "page_changed": 7.324699996388517,
+      "active_button_paint": 9.365699996124022,
+      "destination_paint": 10.047999996459112,
+      "active_while_pressed": true,
+      "release": 73.85489999433048,
+      "active_button_paint_after_release": -64.48919999820646,
+      "destination_paint_after_release": -63.80689999787137
+    },
+    {
+      "target": 6,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 1,
+      "checked": 1.189800001156982,
+      "page_changed": 1.211499999044463,
+      "active_button_paint": 2.9235999973025173,
+      "destination_paint": 3.4824999966076575,
+      "active_while_pressed": true,
+      "release": 58.971099999325816,
+      "active_button_paint_after_release": -56.0475000020233,
+      "destination_paint_after_release": -55.48860000271816
+    },
+    {
+      "target": 0,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 1,
+      "checked": 2.1492999949259683,
+      "page_changed": 2.1657999968738295,
+      "active_button_paint": 3.198499995050952,
+      "destination_paint": 4.2021999979624525,
+      "active_while_pressed": true,
+      "release": 71.47260000056121,
+      "active_button_paint_after_release": -68.27410000551026,
+      "destination_paint_after_release": -67.27040000259876
+    },
+    {
+      "target": 1,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 2,
+      "checked": 2.919300000939984,
+      "page_changed": 2.9381999993347563,
+      "active_button_paint": 5.164599999261554,
+      "destination_paint": 6.07049999962328,
+      "active_while_pressed": true,
+      "release": 68.11639999796171,
+      "active_button_paint_after_release": -62.95179999870015,
+      "destination_paint_after_release": -62.04589999833843
+    },
+    {
+      "target": 2,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 2,
+      "checked": 2.528300006815698,
+      "page_changed": 2.5504000004730187,
+      "active_button_paint": 5.251400005363394,
+      "destination_paint": 6.079900005715899,
+      "active_while_pressed": true,
+      "release": 61.78840000211494,
+      "active_button_paint_after_release": -56.53699999675155,
+      "destination_paint_after_release": -55.70849999639904
+    },
+    {
+      "target": 3,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 2,
+      "checked": 1.7450000013923272,
+      "page_changed": 1.7656999989412725,
+      "active_button_paint": 3.499599995848257,
+      "destination_paint": 4.2791000014403835,
+      "active_while_pressed": true,
+      "release": 61.724799998046365,
+      "active_button_paint_after_release": -58.22520000219811,
+      "destination_paint_after_release": -57.44569999660598
+    },
+    {
+      "target": 4,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 2,
+      "checked": 1.6085999959614128,
+      "page_changed": 1.6257999959634617,
+      "active_button_paint": 3.173399993102066,
+      "destination_paint": 3.7820999932591803,
+      "active_while_pressed": true,
+      "release": 67.6093999936711,
+      "active_button_paint_after_release": -64.43600000056904,
+      "destination_paint_after_release": -63.827300000411924
+    },
+    {
+      "target": 5,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 2,
+      "checked": 2.4880999990273267,
+      "page_changed": 2.5075999947148375,
+      "active_button_paint": 4.187999998976011,
+      "destination_paint": 4.755299996759277,
+      "active_while_pressed": true,
+      "release": 70.91119999677176,
+      "active_button_paint_after_release": -66.72319999779575,
+      "destination_paint_after_release": -66.15590000001248
+    },
+    {
+      "target": 6,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 2,
+      "checked": 1.7066000000340864,
+      "page_changed": 1.7241000023204833,
+      "active_button_paint": 3.235800002585165,
+      "destination_paint": 3.7123000001884066,
+      "active_while_pressed": true,
+      "release": 66.3048999995226,
+      "active_button_paint_after_release": -63.06909999693744,
+      "destination_paint_after_release": -62.5925999993342
+    },
+    {
+      "target": 0,
+      "size": [
+        1180,
+        760
+      ],
+      "repeat": 2,
+      "checked": 2.5194999980158173,
+      "page_changed": 2.538499997172039,
+      "active_button_paint": 3.657999994175043,
+      "destination_paint": 4.78589999693213,
+      "active_while_pressed": true,
+      "release": 64.1271999993478,
+      "active_button_paint_after_release": -60.46920000517275,
+      "destination_paint_after_release": -59.341300002415664
+    },
+    {
+      "target": 1,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 0,
+      "checked": 2.1316999991540797,
+      "page_changed": 2.145300000847783,
+      "active_button_paint": 3.3105999973486178,
+      "destination_paint": 4.019400003016926,
+      "active_while_pressed": true,
+      "release": 61.826299999665935,
+      "active_button_paint_after_release": -58.51570000231732,
+      "destination_paint_after_release": -57.80689999664901
+    },
+    {
+      "target": 2,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 0,
+      "checked": 3.4117999966838397,
+      "page_changed": 3.427999996347353,
+      "active_button_paint": 5.496199999470264,
+      "destination_paint": 6.141999998362735,
+      "active_while_pressed": true,
+      "release": 64.06029999925522,
+      "active_button_paint_after_release": -58.56409999978496,
+      "destination_paint_after_release": -57.918300000892486
+    },
+    {
+      "target": 3,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 0,
+      "checked": 2.153000001271721,
+      "page_changed": 2.1689999994123355,
+      "active_button_paint": 3.2626000029267743,
+      "destination_paint": 3.810500005783979,
+      "active_while_pressed": true,
+      "release": 58.992999998736195,
+      "active_button_paint_after_release": -55.73039999580942,
+      "destination_paint_after_release": -55.182499992952216
+    },
+    {
+      "target": 4,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 0,
+      "checked": 4.591700002492871,
+      "page_changed": 4.630900002666749,
+      "active_button_paint": 5.91050000366522,
+      "destination_paint": 6.3991999995778315,
+      "active_while_pressed": true,
+      "release": 59.26890000409912,
+      "active_button_paint_after_release": -53.3584000004339,
+      "destination_paint_after_release": -52.86970000452129
+    },
+    {
+      "target": 5,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 0,
+      "checked": 3.269599998020567,
+      "page_changed": 3.290000000561122,
+      "active_button_paint": 4.69149999844376,
+      "destination_paint": 5.2508000007946976,
+      "active_while_pressed": true,
+      "release": 58.632400003261864,
+      "active_button_paint_after_release": -53.940900004818104,
+      "destination_paint_after_release": -53.38160000246717
+    },
+    {
+      "target": 6,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 0,
+      "checked": 1.25790000311099,
+      "page_changed": 1.2790999971912242,
+      "active_button_paint": 2.809899997373577,
+      "destination_paint": 3.2572999989497475,
+      "active_while_pressed": true,
+      "release": 68.3560999968904,
+      "active_button_paint_after_release": -65.54619999951683,
+      "destination_paint_after_release": -65.09879999794066
+    },
+    {
+      "target": 0,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 0,
+      "checked": 2.593400000478141,
+      "page_changed": 2.6130999976885505,
+      "active_button_paint": 3.541199999745004,
+      "destination_paint": 4.611699994711671,
+      "active_while_pressed": true,
+      "release": 69.7301999971387,
+      "active_button_paint_after_release": -66.1889999973937,
+      "destination_paint_after_release": -65.11850000242703
+    },
+    {
+      "target": 1,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 1,
+      "checked": 1.6345999974873848,
+      "page_changed": 1.6455000004498288,
+      "active_button_paint": 2.626000001328066,
+      "destination_paint": 3.1432999967364594,
+      "active_while_pressed": true,
+      "release": 62.60859999747481,
+      "active_button_paint_after_release": -59.982599996146746,
+      "destination_paint_after_release": -59.46530000073835
+    },
+    {
+      "target": 2,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 1,
+      "checked": 2.796400003717281,
+      "page_changed": 2.8179000000818633,
+      "active_button_paint": 5.329400002665352,
+      "destination_paint": 6.151000001409557,
+      "active_while_pressed": true,
+      "release": 64.97700000181794,
+      "active_button_paint_after_release": -59.64759999915259,
+      "destination_paint_after_release": -58.826000000408385
+    },
+    {
+      "target": 3,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 1,
+      "checked": 1.032599997415673,
+      "page_changed": 1.046700002916623,
+      "active_button_paint": 2.0048000005772337,
+      "destination_paint": 2.5000000023283064,
+      "active_while_pressed": true,
+      "release": 61.43280000105733,
+      "active_button_paint_after_release": -59.4280000004801,
+      "destination_paint_after_release": -58.932799998729024
+    },
+    {
+      "target": 4,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 1,
+      "checked": 1.3762999951723032,
+      "page_changed": 1.395899998897221,
+      "active_button_paint": 2.9023999959463254,
+      "destination_paint": 3.5418999977991916,
+      "active_while_pressed": true,
+      "release": 74.88119999470655,
+      "active_button_paint_after_release": -71.97879999876022,
+      "destination_paint_after_release": -71.33929999690736
+    },
+    {
+      "target": 5,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 1,
+      "checked": 3.601399999752175,
+      "page_changed": 3.624700002546888,
+      "active_button_paint": 5.970300000626594,
+      "destination_paint": 7.690600003115833,
+      "active_while_pressed": true,
+      "release": 64.60019999940414,
+      "active_button_paint_after_release": -58.629899998777546,
+      "destination_paint_after_release": -56.90959999628831
+    },
+    {
+      "target": 6,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 1,
+      "checked": 1.280200005567167,
+      "page_changed": 1.301900003454648,
+      "active_button_paint": 2.7902000001631677,
+      "destination_paint": 3.3173000047099777,
+      "active_while_pressed": true,
+      "release": 64.22440000460483,
+      "active_button_paint_after_release": -61.434200004441664,
+      "destination_paint_after_release": -60.907099999894854
+    },
+    {
+      "target": 0,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 1,
+      "checked": 2.868099996703677,
+      "page_changed": 2.8891000038129278,
+      "active_button_paint": 3.921499999705702,
+      "destination_paint": 5.597399998805486,
+      "active_while_pressed": true,
+      "release": 72.34140000218758,
+      "active_button_paint_after_release": -68.41990000248188,
+      "destination_paint_after_release": -66.7440000033821
+    },
+    {
+      "target": 1,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 2,
+      "checked": 3.955800006224308,
+      "page_changed": 3.9720000058878213,
+      "active_button_paint": 5.938100002822466,
+      "destination_paint": 7.498600003600586,
+      "active_while_pressed": true,
+      "release": 69.49980000354117,
+      "active_button_paint_after_release": -63.5617000007187,
+      "destination_paint_after_release": -62.00119999994058
+    },
+    {
+      "target": 2,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 2,
+      "checked": 2.933200004918035,
+      "page_changed": 2.955600000859704,
+      "active_button_paint": 5.531900002097245,
+      "destination_paint": 6.558300003234763,
+      "active_while_pressed": true,
+      "release": 62.563900006352924,
+      "active_button_paint_after_release": -57.03200000425568,
+      "destination_paint_after_release": -56.00560000311816
+    },
+    {
+      "target": 3,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 2,
+      "checked": 1.6570000007050112,
+      "page_changed": 1.6778999997768551,
+      "active_button_paint": 3.123299997241702,
+      "destination_paint": 3.9653999992879108,
+      "active_while_pressed": true,
+      "release": 63.60860000131652,
+      "active_button_paint_after_release": -60.485300004074816,
+      "destination_paint_after_release": -59.64320000202861
+    },
+    {
+      "target": 4,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 2,
+      "checked": 1.3800000015180558,
+      "page_changed": 1.3987999991513789,
+      "active_button_paint": 2.9059000007691793,
+      "destination_paint": 3.548100001353305,
+      "active_while_pressed": true,
+      "release": 63.03440000192495,
+      "active_button_paint_after_release": -60.12850000115577,
+      "destination_paint_after_release": -59.486300000571646
+    },
+    {
+      "target": 5,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 2,
+      "checked": 2.2955000022193417,
+      "page_changed": 2.315700003236998,
+      "active_button_paint": 3.74069999816129,
+      "destination_paint": 4.536000000371132,
+      "active_while_pressed": true,
+      "release": 62.2910000020056,
+      "active_button_paint_after_release": -58.55030000384431,
+      "destination_paint_after_release": -57.75500000163447
+    },
+    {
+      "target": 6,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 2,
+      "checked": 1.6083000009530224,
+      "page_changed": 1.6307999976561405,
+      "active_button_paint": 3.4797999978763983,
+      "destination_paint": 4.144099999393802,
+      "active_while_pressed": true,
+      "release": 63.844199998129625,
+      "active_button_paint_after_release": -60.36440000025323,
+      "destination_paint_after_release": -59.70009999873582
+    },
+    {
+      "target": 0,
+      "size": [
+        900,
+        620
+      ],
+      "repeat": 2,
+      "checked": 2.701000004890375,
+      "page_changed": 2.770400002191309,
+      "active_button_paint": 3.6782000024686567,
+      "destination_paint": 4.975100004230626,
+      "active_while_pressed": true,
+      "release": 72.72660000307951,
+      "active_button_paint_after_release": -69.04840000061085,
+      "destination_paint_after_release": -67.75149999884889
+    }
+  ]
+}

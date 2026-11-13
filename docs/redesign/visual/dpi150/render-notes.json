@@ -1,0 +1,162 @@
+[
+  {
+    "name": "01-empty",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 0
+  },
+  {
+    "name": "02-loading",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 0
+  },
+  {
+    "name": "03-results",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 7
+  },
+  {
+    "name": "10-evidence-expanded",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 7
+  },
+  {
+    "name": "11-refresh-keeps-results",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 7
+  },
+  {
+    "name": "04-results-minimum",
+    "logical_size": [
+      900,
+      620
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 7
+  },
+  {
+    "name": "14-comparison-summary",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 7
+  },
+  {
+    "name": "15-comparison-summary-minimum",
+    "logical_size": [
+      900,
+      620
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 7
+  },
+  {
+    "name": "05-comparison",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 7
+  },
+  {
+    "name": "06-comparison-minimum",
+    "logical_size": [
+      900,
+      620
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 7
+  },
+  {
+    "name": "07-saved-missing-analysis",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 4
+  },
+  {
+    "name": "08-error-with-previous-results",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 4
+  },
+  {
+    "name": "09-empty-completed",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 0
+  },
+  {
+    "name": "16-partial",
+    "logical_size": [
+      900,
+      620
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 4
+  },
+  {
+    "name": "17-grouped-small-categories",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 1
+  },
+  {
+    "name": "18-comparison-reduction",
+    "logical_size": [
+      1180,
+      760
+    ],
+    "device_pixel_ratio": 1.5,
+    "page_horizontal_overflow": 0,
+    "insight_cards": 4
+  }
+]

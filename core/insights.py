@@ -18,6 +18,10 @@ from core.recommendations import CleanupRecommendations, PROTECTED_DIRECTORY_NAM
 from core.scanner import ScanResult
 
 
+RECURSIVE_LABELS = frozenset(("Standard scan", "Standard scan · fast scan unavailable",
+                              "Standard scan · fast NTFS scan unavailable"))
+
+
 class InsightsCancelled(Exception):
     pass
 
@@ -102,6 +106,7 @@ class Insight:
     priority: str
     destination: str
     category: str = ""
+    logical_bytes: int | None = None  # Observed bytes, never an extra savings estimate.
 
 
 @dataclass(frozen=True)
@@ -176,7 +181,7 @@ def compatibility_reasons(current, previous):
         if any(getattr(scan, field) for field in (
             "inaccessible_items", "inaccessible_directories", "skipped_directories", "skipped_files")):
             reasons.append("Incomplete or excluded coverage prevents a reliable growth comparison.")
-    if current.scanner_backend != previous.scanner_backend or current.scanner_backend != "Standard scan":
+    if current.scanner_backend not in RECURSIVE_LABELS or previous.scanner_backend not in RECURSIVE_LABELS:
         reasons.append("Measurement backend semantics differ or are not established.")
     before, after = _date(previous.completed_at), _date(current.completed_at)
     if before is None or after is None or before >= after:
@@ -260,9 +265,9 @@ def generate_insights(scan, *, duplicates=None, cleanup=None, previous=None,
     total = scan.scanned_size
     findings = []
     def add(identifier, kind, title, explanation, evidence, paths=(), impact=None,
-            label="Measured", priority="Medium", destination="Explorer", category=""):
+            label="Measured", priority="Medium", destination="Explorer", category="", logical_bytes=None):
         findings.append(Insight(identifier, kind, title, explanation, tuple(evidence), tuple(islice(paths, config.max_paths)),
-                                impact, label, priority, destination, category))
+                                impact, label, priority, destination, category, logical_bytes))
 
     top_categories = sorted(categories.items(), key=lambda item: (-item[1], item[0]))
     for category, size in top_categories[:2]:
@@ -338,7 +343,8 @@ def generate_insights(scan, *, duplicates=None, cleanup=None, previous=None,
                     add("duplicate-folders", "duplicate-folders", "Folders with concentrated duplicate paths",
                         "Folder amounts are logical duplicate-path bytes, not additional savings. Physical copies cannot be assigned to folders from this metadata.",
                         tuple(f"{folder}: {amount(values[0])}, {values[1]} verified-group paths" for folder, values in heavy),
-                        (folder for folder, _ in heavy), label="Verified", destination="Duplicates")
+                        (folder for folder, _ in heavy), label="Verified", destination="Duplicates",
+                        logical_bytes=sum(values[0] for _, values in heavy))
 
     age_status = "Installer ages unavailable. Run Cleanup analysis; scan history does not store modification times."
     if cleanup is not None and cleanup.scan is scan:
@@ -356,10 +362,11 @@ def generate_insights(scan, *, duplicates=None, cleanup=None, previous=None,
         if cleanup.recommendations.inaccessible_paths:
             age_status += " Some Cleanup metadata was unavailable; findings are incomplete."
         if old:
+            old_size = sum(item.file.size for item in old)
             add("older-installers", "older-installers", f"{len(old)} older installer-like files",
                 "Modification age and extension suggest review only; they do not establish that a file is unused or safe to remove.",
-                (f"At least {config.installer_age_days} days old in completed Cleanup metadata; {amount(sum(item.file.size for item in old))} logical bytes.",),
-                (item.file.path for item in old), label="Suggested for review", priority="Low", destination="Cleanup")
+                (f"At least {config.installer_age_days} days old in completed Cleanup metadata; {amount(old_size)} logical bytes.",),
+                (item.file.path for item in old), label="Suggested for review", priority="Low", destination="Cleanup", logical_bytes=old_size)
 
     archive_count, archive_size, archive_top = 0, 0, []
     for index, file in enumerate(scan.files):
@@ -377,7 +384,7 @@ def generate_insights(scan, *, duplicates=None, cleanup=None, previous=None,
             "Extension and size only. Archive age, contents, purpose and last use are unknown.",
             (f"Each at least {amount(config.archive_bytes)}; {amount(archive_size)} logical bytes in total.",),
             (path for _, path in sorted(archive_top, key=lambda item: (-item[0], item[1]))),
-            label="Suggested for review", priority="Low", category="Archives")
+            label="Suggested for review", priority="Low", category="Archives", logical_bytes=archive_size)
 
     order = {"High": 0, "Medium": 1, "Low": 2}
     evidence_order = {"Verified": 0, "Measured": 1, "Estimated": 2, "Suggested for review": 3}

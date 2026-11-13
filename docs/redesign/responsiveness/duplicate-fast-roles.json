@@ -1,0 +1,22 @@
+{
+  "note": "Three repeats; dispatch plus Qt event processing, offscreen Fusion. Navigation row is five sidebar transitions. No scanning or hashing. Equivalent context count includes initial population.",
+  "duplicate_6895_groups_ms": {
+    "median": 0.2846000134013593,
+    "minimum": 0.00890000956133008,
+    "maximum": 334.8378000082448
+  },
+  "five_navigation_transitions_ms": {
+    "median": 8.173200010787696,
+    "minimum": 4.69080003676936,
+    "maximum": 10.011100035626441
+  },
+  "insight_clear_and_present_ms": {
+    "median": 22.8419000050053,
+    "minimum": 20.027299993671477,
+    "maximum": 46.14640004001558
+  },
+  "three_equivalent_contexts_ms": 145.74670000001788,
+  "equivalent_context_jobs": 3,
+  "thirty_refresh_burst_jobs": 2,
+  "scroll_jobs": 0
+}

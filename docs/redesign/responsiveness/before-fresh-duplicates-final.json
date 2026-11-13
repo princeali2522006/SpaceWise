@@ -1,0 +1,43 @@
+{
+  "note": "Three repeats; dispatch plus Qt event processing, offscreen Fusion. Navigation row is five sidebar transitions. No scanning or hashing. Equivalent context count includes initial population.",
+  "duplicate_6895_groups_ms": {
+    "median": 617.4489000113681,
+    "minimum": 608.014400000684,
+    "maximum": 673.5104999970645
+  },
+  "five_navigation_transitions_ms": {
+    "median": 4.857600026298314,
+    "minimum": 4.712399968411773,
+    "maximum": 9.232099982909858
+  },
+  "fresh_duplicate_6895_groups_ms": {
+    "median": 789.5933000254445,
+    "minimum": 624.5385999791324,
+    "maximum": 969.4615999469534
+  },
+  "reuse_duplicate_result_ms": {
+    "median": 619.2429999937303,
+    "minimum": 585.6122999684885,
+    "maximum": 682.5011000037193
+  },
+  "duplicate_size_sort_ms": {
+    "median": 456.43129997188225,
+    "minimum": 453.8835000130348,
+    "maximum": 471.67759999865666
+  },
+  "baseline_duplicate_page_from_0af88c9": true,
+  "insight_clear_and_present_ms": {
+    "median": 24.55759997246787,
+    "minimum": 23.211700026877224,
+    "maximum": 45.06839998066425
+  },
+  "three_equivalent_contexts_ms": 124.94469998637214,
+  "identical_insight_present_ms": {
+    "median": 0.10449998080730438,
+    "minimum": 0.0874000252224505,
+    "maximum": 0.24740002118051052
+  },
+  "equivalent_context_jobs": 1,
+  "thirty_refresh_burst_jobs": 1,
+  "scroll_jobs": 0
+}

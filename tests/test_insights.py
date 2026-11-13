@@ -1,6 +1,7 @@
 """Independent snapshot expectations; no personal folders or content reads."""
 
 from collections import defaultdict
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 import sqlite3
@@ -76,6 +77,7 @@ class InsightsTests(unittest.TestCase):
         self.assertEqual(finding.evidence_label, 'Verified')
         folders = next(item for item in report.insights if item.kind == 'duplicate-folders')
         self.assertIsNone(folders.impact_bytes)
+        self.assertEqual(folders.logical_bytes, 3*GIB)  # Observed alias paths, not physical savings.
         self.assertIn('not additional savings', folders.explanation)
         self.assertIn('3.0 GB', report.summary)
 
@@ -160,6 +162,19 @@ class InsightsTests(unittest.TestCase):
         self.assertIsNone(comparison.files_change.percent)
         self.assertEqual(canonical('\\\\?\\C:\\fixture'), canonical('c:/fixture'))
         self.assertEqual(compare_scans(snapshot(), old).bytes_change.delta, 0)
+
+    def test_known_recursive_fallback_labels_share_measurement_semantics(self):
+        now = snapshot((('a.bin', GIB),))
+        old = replace(earlier(now), scanner_backend='Standard scan · fast NTFS scan unavailable')
+        self.assertTrue(compare_scans(now, old).compatible)
+
+    def test_percentage_change_handles_decrease_and_new_categories(self):
+        old = snapshot((('a.bin', 100),), date='2026-11-09T12:00:00+00:00')
+        now = snapshot((('video.mp4', 50),))
+        comparison = compare_scans(now, old)
+        self.assertEqual(comparison.bytes_change.percent, -50)
+        self.assertEqual(next(item.percent for item in comparison.categories if item.name == 'Other'), -100)
+        self.assertIsNone(next(item.percent for item in comparison.categories if item.name == 'Videos'))
 
     def test_incompatible_scope_mode_backend_dates_and_coverage_are_rejected(self):
         now = snapshot((('a.bin', 10),))
@@ -255,19 +270,19 @@ class InsightHistoryTests(unittest.TestCase):
         previous, _, _, status = comparison_history(now, self.path)
         self.assertIsNone(previous)
         self.assertFalse(self.path.exists())
-        with sqlite3.connect(self.path) as connection:
+        with closing(sqlite3.connect(self.path)) as connection, connection:
             connection.execute('PRAGMA user_version=1')
         before = self.path.read_bytes()
         self.assertIsNone(comparison_history(now, self.path)[0])
         self.assertEqual(self.path.read_bytes(), before)
-        with sqlite3.connect(self.path) as connection:
+        with closing(sqlite3.connect(self.path)) as connection, connection:
             self.assertEqual(connection.execute('PRAGMA user_version').fetchone()[0], 1)
 
     def test_partial_or_corrupt_history_not_offered_as_growth(self):
         now = snapshot((('a.bin', 20),))
         self.store.save_scan(replace(earlier(now), inaccessible_items=1))
         record = self.store.save_scan(earlier(now))
-        with sqlite3.connect(self.path) as connection:
+        with closing(sqlite3.connect(self.path)) as connection, connection:
             connection.execute('DELETE FROM scanned_files WHERE scan_id=?', (record.scan_id,))
         previous, choices, chosen, status = comparison_history(now, self.path)
         self.assertIsNone(previous)

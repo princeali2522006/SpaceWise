@@ -1,6 +1,8 @@
 """Main application window and sidebar navigation."""
 
 from datetime import datetime
+from collections import deque
+from time import perf_counter
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QColor, QCloseEvent, QPainter, QPen, QShortcut, QKeySequence
@@ -106,6 +108,8 @@ class MainWindow(QMainWindow):
         self._insight_duplicates = None
         self._insight_cleanup = None
         self._duplicate_run_scope = "All scanned paths"
+        self._pending_insight_scan_id = None
+        self.navigation_timings_ms = deque(maxlen=64)
         self.scan_worker: ScanWorker | None = None
         self.duplicate_worker: DuplicateWorker | None = None
         self.cleanup_worker: CleanupWorker | None = None
@@ -181,7 +185,10 @@ class MainWindow(QMainWindow):
 
         for page in self.pages:
             self.stack.addWidget(page)
-        self.nav_group.idClicked.connect(self._navigate_to_page)
+        # Focus arrives on press. Activate the actual page in that same event,
+        # rather than leaving the former page selected until mouse release.
+        self.nav_group.idPressed.connect(self._activate_navigation)
+        self.stack.currentChanged.connect(self._sync_navigation_state)
         self.nav_buttons[0].setChecked(True)
         self.dashboard.select_folder_requested.connect(self.select_folder)
         self.dashboard.scan_requested.connect(self.scan_selected_folder)
@@ -194,6 +201,7 @@ class MainWindow(QMainWindow):
         self.cleanup.analyze_requested.connect(self.analyze_cleanup)
         self.cleanup.cancel_requested.connect(self.cancel_cleanup_analysis)
         self.insights.navigate_requested.connect(self._navigate_insight)
+        self.insights.open_history_requested.connect(self._open_insight_snapshot)
         self.insights.background_finished.connect(self._maybe_finish_close)
         self.dashboard.open_category_requested.connect(self.open_category_in_explorer)
         self.history.open_scan_requested.connect(self.open_historical_scan)
@@ -510,6 +518,17 @@ class MainWindow(QMainWindow):
             self.nav_buttons[index].setChecked(True)
             self._navigate_to_page(index)
 
+    def _open_insight_snapshot(self, scan_id):
+        self._pending_insight_scan_id = scan_id
+        self._navigate_insight("History", "")
+        if any(worker.isRunning() for worker in self.history_workers):
+            return
+        if self.history.get_record(scan_id) is not None:
+            self._pending_insight_scan_id = None
+            self.open_historical_scan(scan_id)
+        else:
+            self.refresh_scan_history()
+
     def _duplicates_progress(self, progress: object) -> None:
         if isinstance(progress, DuplicateProgress):
             self.duplicates.queue_progress(progress)
@@ -699,9 +718,25 @@ class MainWindow(QMainWindow):
         worker.start()
 
     def _navigate_to_page(self, index: int) -> None:
+        if not 0 <= index < self.stack.count():
+            return
+        started = perf_counter()
         self.stack.setCurrentIndex(index)
-        if index == HISTORY_PAGE_INDEX and not self._history_loaded:
+        self._sync_navigation_state(self.stack.currentIndex())
+        if index == HISTORY_PAGE_INDEX and not self._history_loaded and not self.history_workers:
             self.refresh_scan_history()
+        self.navigation_timings_ms.append((index, (perf_counter()-started)*1000))
+
+    def _activate_navigation(self, index: int) -> None:
+        self.nav_buttons[index].setFocus(Qt.FocusReason.OtherFocusReason)
+        self._navigate_to_page(index)
+
+    def _sync_navigation_state(self, index: int) -> None:
+        if 0 <= index < len(self.nav_buttons):
+            self.nav_buttons[index].setChecked(True)
+            # Schedule, rather than force, painting of the changed states.
+            for button in self.nav_buttons:
+                button.update()
 
     def _history_completed(
         self,
@@ -717,8 +752,12 @@ class MainWindow(QMainWindow):
             ):
                 records = payload[0]
                 if all(isinstance(record, ScanHistorySummary) for record in records):
-                    self.history.set_records(records, payload[1])
-                    self.insights.refresh()
+                    changed = records != self.history.records
+                    if changed:
+                        self.history.set_records(records, payload[1])
+                        self.insights.history_changed()
+                    else:
+                        self.history.set_idle("Saved scan list is up to date.")
                     self._history_loaded = True
                     if action == "delete":
                         self.history.status_label.setText("Saved scan removed.")
@@ -785,6 +824,7 @@ class MainWindow(QMainWindow):
         message: str,
     ) -> None:
         self.history.set_error(message)
+        self._pending_insight_scan_id = None
         if action == "save":
             QMessageBox.warning(
                 self,
@@ -803,6 +843,10 @@ class MainWindow(QMainWindow):
         if self._pending_history_operations and not self.history_workers:
             action, result, scan_id = self._pending_history_operations.pop(0)
             self._start_history_worker(action, result=result, scan_id=scan_id)
+        if self._pending_insight_scan_id is not None and not self.history_workers:
+            scan_id, self._pending_insight_scan_id = self._pending_insight_scan_id, None
+            if not self._close_after_scan:
+                self.open_historical_scan(scan_id)
         self._maybe_finish_close()
 
     def _scan_or_analysis_running(self) -> bool:

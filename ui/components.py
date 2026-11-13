@@ -43,6 +43,28 @@ class ElidingButton(QPushButton):
         super().setText(self.fontMetrics().elidedText(self.full_text, Qt.TextElideMode.ElideRight, max(1, self.width() - 20)))
 
 
+class ElidingLabel(PlainLabel):
+    """One-line context with accessible, literal full text and a safe tooltip."""
+    def __init__(self, text="", parent=None):
+        self.full_text = str(text)
+        super().__init__(text, parent)
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    def setText(self, text):
+        self.full_text = str(text)
+        self.setToolTip(self.full_text)
+        self.setAccessibleName(self.full_text)
+        self._elide()
+
+    def _elide(self):
+        super().setText(self.fontMetrics().elidedText(self.full_text, Qt.TextElideMode.ElideRight, max(1, self.width())))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._elide()
+
+
 class SelectionCombo(QComboBox):
     """An actual Qt combo, with a visible arrow independent of stylesheet proxies."""
     def paintEvent(self, event):

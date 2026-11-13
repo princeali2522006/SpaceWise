@@ -4,6 +4,7 @@ Never initialize/migrate a history database merely to view Insights.
 """
 
 from pathlib import Path
+from datetime import datetime
 import sqlite3
 
 from core.history import ScanHistoryStore, HistoryLoadCancelled
@@ -39,7 +40,7 @@ def comparison_history(scan, database_path, selected_id=None, *, cancel_event=No
         records = store.list_scans()
         check_cancel(cancel_event)
         compatible = [record for record in records if not record.load_error and not compatibility_reasons(scan, record)]
-        compatible.sort(key=lambda record: (record.completed_at, record.scan_id), reverse=True)
+        compatible.sort(key=lambda record: (datetime.fromisoformat(record.completed_at), record.scan_id), reverse=True)
         choices = tuple((record.scan_id, record.completed_at, record.root_path) for record in compatible[:100])
         if selected_id is not None:
             record = next((record for record in records if record.scan_id == selected_id), None)

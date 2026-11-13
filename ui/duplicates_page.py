@@ -9,7 +9,7 @@ from PySide6.QtCore import (
     QProcess,
     Qt,
     QTimer,
-    QSortFilterProxyModel,
+    QAbstractProxyModel,
     Signal,
     QUrl,
 )
@@ -67,6 +67,7 @@ class DuplicateResultsModel(QAbstractTableModel):
         super().__init__(parent)
         self.groups: tuple[DuplicateGroup, ...] = ()
         self.unverified_files: tuple[UnverifiedFile, ...] = ()
+        self.sort_keys = ()
 
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return 0 if parent.isValid() else len(self.groups) + len(self.unverified_files)
@@ -94,6 +95,21 @@ class DuplicateResultsModel(QAbstractTableModel):
         role: int = Qt.ItemDataRole.DisplayRole,
     ) -> str | int | None:
         if not index.isValid() or not 0 <= index.row() < self.rowCount():
+            return None
+
+        if role == Qt.ItemDataRole.UserRole:
+            # Sorting asks for one key many times. Do not format every cell and
+            # SHA tooltip on each comparator call.
+            item = self.result_at(index.row())
+            column = index.column()
+            if isinstance(item, DuplicateGroup):
+                if column == 0: return 0
+                if column == 1: return os.path.basename(item.paths[0]).casefold()
+                if column == 2: return item.verified_copy_count
+                if column == 3: return item.size
+                return item.recoverable_bytes
+            return (1, os.path.basename(item.path).casefold(), 0, -1, -1)[column]
+        if role not in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
             return None
 
         if index.row() < len(self.groups):
@@ -142,10 +158,98 @@ class DuplicateResultsModel(QAbstractTableModel):
         groups: tuple[DuplicateGroup, ...],
         unverified_files: tuple[UnverifiedFile, ...],
     ) -> None:
+        if groups is self.groups and unverified_files is self.unverified_files:
+            return
+        keys = tuple((0, os.path.basename(group.paths[0]).casefold(), group.verified_copy_count,
+                      group.size, group.recoverable_bytes) for group in groups)
+        keys += tuple((1, os.path.basename(item.path).casefold(), 0, -1, -1) for item in unverified_files)
         self.beginResetModel()
         self.groups = groups
         self.unverified_files = unverified_files
+        self.sort_keys = keys
         self.endResetModel()
+
+
+class DuplicateSortProxy(QAbstractProxyModel):
+    """Flat row permutation: Python sorts immutable keys, Qt paints visible rows.
+
+    Avoids O(N log N) cross-language data()/index-validation callbacks in
+    QSortFilterProxyModel while retaining source identities and selection.
+    """
+    sorting_started = Signal()
+    sorting_finished = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._rows = ()
+        self._inverse = ()
+
+    def setSourceModel(self, model):
+        super().setSourceModel(model)
+        model.modelAboutToBeReset.connect(self.beginResetModel)
+        model.modelReset.connect(self._source_reset)
+        self.beginResetModel()
+        self._source_reset()
+
+    def _source_reset(self):
+        self._rows = tuple(range(self.sourceModel().rowCount()))
+        self._inverse = self._rows
+        self.endResetModel()
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self._rows)
+
+    def columnCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(RESULT_HEADERS)
+
+    def index(self, row, column, parent=QModelIndex()):
+        if parent.isValid() or not 0 <= row < len(self._rows) or not 0 <= column < len(RESULT_HEADERS):
+            return QModelIndex()
+        return self.createIndex(row, column)
+
+    def parent(self, index=QModelIndex()):
+        return QModelIndex()
+
+    def mapToSource(self, index):
+        if not index.isValid() or not 0 <= index.row() < len(self._rows):
+            return QModelIndex()
+        return self.sourceModel().index(self._rows[index.row()], index.column())
+
+    def mapFromSource(self, index):
+        if not index.isValid() or not 0 <= index.row() < len(self._inverse):
+            return QModelIndex()
+        return self.index(self._inverse[index.row()], index.column())
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        return self.sourceModel().data(self.mapToSource(index), role)
+
+    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+        return self.sourceModel().headerData(section, orientation, role)
+
+    def flags(self, index):
+        return self.sourceModel().flags(self.mapToSource(index))
+
+    def sort(self, column, order=Qt.SortOrder.AscendingOrder):
+        rows = range(len(self._rows))
+        keys = self.sourceModel().sort_keys
+        if column >= 0 and not (column == 0 and not self.sourceModel().unverified_files):
+            rows = sorted(rows, key=lambda row: keys[row][column], reverse=order == Qt.SortOrder.DescendingOrder)
+        rows = tuple(rows)
+        if rows == self._rows:
+            return
+        self.sorting_started.emit()
+        persistent = self.persistentIndexList()
+        source_rows = [self._rows[index.row()] for index in persistent]
+        self.layoutAboutToBeChanged.emit()
+        self._rows = rows
+        inverse = [0]*len(rows)
+        for position, source_row in enumerate(rows):
+            inverse[source_row] = position
+        self._inverse = tuple(inverse)
+        self.changePersistentIndexList(persistent, [self.index(self._inverse[source_row], index.column())
+                                                   for source_row, index in zip(source_rows, persistent)])
+        self.layoutChanged.emit()
+        self.sorting_finished.emit()
 
 
 class DuplicatePathsModel(QAbstractTableModel):
@@ -287,9 +391,8 @@ class DuplicatesPage(QWidget):
         layout.addWidget(self.result_state_label)
 
         self.results_model = DuplicateResultsModel(self)
-        self.results_proxy = QSortFilterProxyModel(self)
+        self.results_proxy = DuplicateSortProxy(self)
         self.results_proxy.setSourceModel(self.results_model)
-        self.results_proxy.setSortRole(Qt.ItemDataRole.UserRole)
         self.groups_table = QTableView()
         self.groups_table.setObjectName("duplicateGroupsTable")
         self.groups_table.setModel(self.results_proxy)
@@ -320,6 +423,9 @@ class DuplicatesPage(QWidget):
             self._restore_selected_group
         )
         self._selected_group_identity: tuple[int, str] | None = None
+        self._sort_identity = None
+        self.results_proxy.sorting_started.connect(self._remember_sort_selection)
+        self.results_proxy.sorting_finished.connect(self._finish_sort_selection)
         self.detail_title = QLabel("Select a result to see its files.")
         self.detail_title.setObjectName("sectionTitle")
         self.detail_title.setWordWrap(True)
@@ -537,6 +643,8 @@ class DuplicatesPage(QWidget):
         )
 
     def set_result(self, result: DuplicateAnalysis) -> None:
+        if result is self.analysis:
+            return
         self._discard_progress()
         self.splitter.show()
         self.analysis = result
@@ -544,7 +652,9 @@ class DuplicatesPage(QWidget):
         self.activity_panel.stop()
         self.personal_only.setEnabled(True)
         self.find_button.setEnabled(True)
+        header = self.groups_table.horizontalHeader()
         self.results_model.set_results(result.groups, result.unverified_files)
+        self.results_proxy.sort(header.sortIndicatorSection(), header.sortIndicatorOrder())
         # The summary lists only verified groups unless explicit exceptions exist.
         self.groups_table.setColumnHidden(0, not result.unverified_files)
         fit_small_table(self.groups_table)
@@ -694,6 +804,8 @@ class DuplicatesPage(QWidget):
             return
 
         def restore() -> None:
+            if self._selected_group_identity != identity:
+                return  # A newer user selection wins over a queued sort restore.
             source_row = next(
                 (
                     row
@@ -710,6 +822,14 @@ class DuplicatesPage(QWidget):
                 self.groups_table.selectRow(proxy_index.row())
 
         QTimer.singleShot(0, self, restore)
+
+    def _remember_sort_selection(self):
+        self._sort_identity = self._selected_group_identity
+
+    def _finish_sort_selection(self):
+        if self._sort_identity is not None:
+            self._selected_group_identity = self._sort_identity
+            self._restore_selected_group()
 
     def _selected_path(self) -> str | None:
         index = self.paths_table.currentIndex()

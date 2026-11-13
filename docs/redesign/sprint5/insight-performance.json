@@ -1,0 +1,57 @@
+{
+  "note": "Synthetic metadata only. No scan, hashing, SQLite loading or UI paint time. Three repeated timings; separate Python allocation peak excluding input fixture.",
+  "results": [
+    {
+      "file_paths": 10000,
+      "with_comparison": false,
+      "seconds": {
+        "median": 0.07879999998840503,
+        "minimum": 0.07704499998362735,
+        "maximum": 0.08260770002380013
+      },
+      "peak_additional_python_bytes": 992789,
+      "retained_python_bytes": 1663,
+      "displayed_findings": 1
+    },
+    {
+      "file_paths": 10000,
+      "with_comparison": true,
+      "seconds": {
+        "median": 0.28193699999246746,
+        "minimum": 0.26638859999366105,
+        "maximum": 0.30494699999690056
+      },
+      "peak_additional_python_bytes": 1986704,
+      "retained_python_bytes": 3396,
+      "displayed_findings": 1
+    },
+    {
+      "file_paths": 100000,
+      "with_comparison": false,
+      "seconds": {
+        "median": 0.5514227999956347,
+        "minimum": 0.48546880000503734,
+        "maximum": 0.6284928999957629
+      },
+      "peak_additional_python_bytes": 12577070,
+      "retained_python_bytes": 1453,
+      "displayed_findings": 1
+    },
+    {
+      "file_paths": 100000,
+      "with_comparison": true,
+      "seconds": {
+        "median": 2.357302599994,
+        "minimum": 1.7034318999794777,
+        "maximum": 2.7258494999841787
+      },
+      "peak_additional_python_bytes": 24215389,
+      "retained_python_bytes": 3186,
+      "displayed_findings": 1
+    }
+  ],
+  "environment": {
+    "python": "3.14.7",
+    "platform": "Windows"
+  }
+}

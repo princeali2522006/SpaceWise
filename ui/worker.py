@@ -1,6 +1,7 @@
 """Background worker for folder scans."""
 
 import threading
+from time import monotonic
 from collections.abc import Sequence
 import sqlite3
 
@@ -166,6 +167,19 @@ class DuplicateWorker(QThread):
         self.files = tuple(files)
         self.personal_roots = tuple(personal_roots) if personal_roots is not None else None
         self._cancel_event = threading.Event()
+        self._last_progress_at = None
+        self._latest_progress = None
+        self._last_emitted_progress = None
+
+    def _publish_progress(self, progress) -> None:
+        # Bound cross-thread Qt traffic as well as GUI painting. Engine counters,
+        # hashing, cache writes and cancellation checks are unchanged.
+        self._latest_progress = progress
+        now = monotonic()
+        if self._last_progress_at is None or now - self._last_progress_at >= 0.1:
+            self._last_progress_at = now
+            self._last_emitted_progress = progress
+            self.progress.emit(progress)
 
     def cancel(self) -> None:
         self._cancel_event.set()
@@ -175,9 +189,11 @@ class DuplicateWorker(QThread):
             result = analyze_duplicates(
                 self.files,
                 personal_roots=self.personal_roots,
-                progress_callback=self.progress.emit,
+                progress_callback=self._publish_progress,
                 cancel_event=self._cancel_event,
             )
+            if self._latest_progress is not None and self._latest_progress is not self._last_emitted_progress:
+                self.progress.emit(self._latest_progress)
             self.completed.emit(result)
         except DuplicateAnalysisCancelled as error:
             self.cancelled.emit(str(error))

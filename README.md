@@ -28,6 +28,11 @@ Identify potential duplicate files using size-based filtering, bounded content s
 ### Cleanup Recommendations
 Review large files, older installer-like files, and verified duplicates that may deserve attention. Recommendations are informational; SpaceWise never automatically deletes files.
 
+### Storage Insights
+Explain category and folder concentrations, unusually large files, verified duplicate opportunities and large archives from completed scan metadata. Installer-age findings reuse completed Cleanup analysis; missing or incomplete evidence is labelled explicitly. Insights run locally in a cancellable background task and never read file contents or initiate hashing.
+
+Compare earlier compatible snapshots using logical bytes, file-path counts, categories and immediate-folder totals. Comparisons reject different locations, unsupported semantics and incomplete coverage. Path appearances are observations, not proof of creation, deletion or renames. No history migration is needed. See the [Sprint 5 implementation report](docs/redesign/sprint5/REVIEW.md) for thresholds, limitations and testing.
+
 ### Scan History
 Automatically save completed scans, reopen historical results without rescanning, compare records from different scan times, and rescan locations when current information is needed.
 
@@ -67,6 +72,8 @@ Development milestones include:
 - **Sprint 2.1:** Reliability, performance, and interface refinements.
 - **Sprint 3:** Persistent Scan History and saved results.
 - **Sprint 3.1:** Scanning backend architecture, fallback handling, and recursive-scanner optimization.
+- **Sprint 4:** Shared light UI, clearer navigation and filters, accessible feedback, and table resize fixes.
+- **Sprint 5 (ready for review):** Deterministic storage insights and compatible snapshot comparison.
 
 **Current limitation:** SpaceWise uses recursive filesystem scanning. Fast NTFS/MFT enumeration has been investigated but is not yet implemented.
 
