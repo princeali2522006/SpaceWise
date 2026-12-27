@@ -24,6 +24,8 @@ MARKERS = frozenset({'pyproject.toml','package.json','cargo.toml','cmakelists.tx
 ENVIRONMENT_EXTENSIONS = frozenset({'.dll','.sys','.pdb','.so','.dylib','.asar','.jar','.class',
     '.pak','.pck','.uasset','.umap','.unity3d','.vmx','.vmsd','.nvram','.vbox','.avhdx','.vmrs','.vmcx'})
 PERSONAL = frozenset({'downloads','desktop','inbox','incoming','unsorted','documents','pictures','videos','music'})
+PROJECT_FILE_SUFFIXES = ('.csproj','.sln','.uproject','.unity')
+DATABASE_JOURNAL_SUFFIXES = ('.db-wal','.db-shm','.sqlite-wal','.sqlite-shm')
 
 
 class OrganizationCancelled(Exception):
@@ -147,15 +149,22 @@ def analyze_organization(scan, *, duplicates=None, config=OrganizationConfig(), 
         inventory[path_key] = file
         if not path_key.startswith('invalid:'):
             filename = ntpath.basename(path_key)
-            if file.category in ('Code','Databases','Virtual Machine Disks') or filename in MARKERS or filename.endswith(('.csproj','.sln','.uproject','.unity','.db-wal','.db-shm','.sqlite-wal','.sqlite-shm')):
-                managed.add(ntpath.dirname(path_key))
-            if (ntpath.splitext(filename)[1] in ENVIRONMENT_EXTENSIONS or
-                    filename.endswith('.exe') and not set(_parts(file.path)) & PERSONAL):
-                managed.add(ntpath.dirname(path_key))
+            parent = ntpath.dirname(path_key)
+            # One loose page.html or data.json does not make Downloads a project.
+            # Personal folders need a strong marker; the weak files stay ineligible.
+            weak = (file.category in ('Code','Databases','Virtual Machine Disks') or
+                    filename.endswith(DATABASE_JOURNAL_SUFFIXES) or
+                    ntpath.splitext(filename)[1] in ENVIRONMENT_EXTENSIONS or
+                    filename.endswith('.exe') and not set(_parts(file.path)) & PERSONAL)
+            if (filename in MARKERS or filename.endswith(PROJECT_FILE_SUFFIXES) or
+                    weak and ntpath.basename(parent) not in PERSONAL):
+                managed.add(parent)
             components = path_key.split('\\')
             for marker in ('.git','.hg','src','assets'):
                 if marker in components:
-                    managed.add('\\'.join(components[:components.index(marker)]))
+                    owner = components[:components.index(marker)]
+                    if marker in ('.git','.hg') or owner[-1] not in PERSONAL:
+                        managed.add('\\'.join(owner))
     if sum(file.size for file in inventory.values()) != scan.scanned_size:
         raise ValueError('Snapshot bytes disagree with its file inventory.')
     for index,path in enumerate(sorted(inventory)):

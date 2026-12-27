@@ -70,6 +70,41 @@ class OrganizationTests(unittest.TestCase):
             result = analyze_organization(snapshot(((marker, 10),)+tuple((f'a-{i}.jpg', 10) for i in range(3))))
             self.assertFalse(result.entries)
 
+    def test_loose_weak_files_do_not_hide_personal_folder(self):
+        wanted = tuple((f'a-{i}.jpg', 10) for i in range(3))+tuple((f'b-{i}.pdf', 10) for i in range(3))
+        for folder in ('Downloads', 'Desktop', 'Documents'):
+            # Files already in Documents are considered organized, not excluded.
+            names = {name for name, _ in wanted if folder != 'Documents' or name.endswith('.jpg')}
+            for weak in ('page.html', 'data.json', 'library.jar', 'state.sqlite', 'state.sqlite-wal',
+                         'machine.vhdx', 'src/logo.jpg', 'assets/logo.jpg'):
+                with self.subTest(folder=folder, weak=weak):
+                    result = analyze_organization(snapshot(wanted+((weak, 10),), root='C:/Users/Example/'+folder))
+                    self.assertEqual({key(e.source).rsplit('\\', 1)[1] for e in result.entries}, names)
+                    self.assertEqual([path for path, _ in result.excluded_examples], ['C:/Users/Example/'+folder+'/'+weak])
+                    self.assertFalse(result.protected_roots)
+
+    def test_project_subfolder_in_downloads_stays_excluded(self):
+        loose_files = tuple((f'a-{i}.jpg', 10) for i in range(3))
+        for project in ('app/main.py', 'app/index.html', 'app/state.sqlite', 'app/library.jar',
+                        'app/package.json', 'app/App.sln', 'app/.git/config', 'app/src/main.jpg'):
+            with self.subTest(project=project):
+                scan = snapshot(loose_files+((project, 10),)+tuple((f'app/images/p-{i}.jpg', 10) for i in range(6)),
+                                root='C:/Users/Example/Downloads')
+                result = analyze_organization(scan)
+                self.assertEqual({key(e.source) for e in result.entries},
+                                 {f'c:\\users\\example\\downloads\\a-{i}.jpg' for i in range(3)})
+                self.assertEqual(result.protected_roots, ('c:\\users\\example\\downloads\\app',))
+                self.assertEqual(result.excluded_count, 7)
+
+    def test_strong_marker_still_protects_personal_folder(self):
+        for marker in ('package.json', 'pyproject.toml', 'requirements.txt', 'App.sln', 'App.csproj',
+                       'Game.uproject', 'Level.unity', '.git/config', '.hg/store'):
+            with self.subTest(marker=marker):
+                result = analyze_organization(snapshot(((marker, 10),)+tuple((f'a-{i}.jpg', 10) for i in range(3)),
+                                                       root='C:/Users/Example/Downloads'))
+                self.assertFalse(result.entries)
+                self.assertEqual(result.excluded_count, 4)
+
     def test_broad_scan_stays_in_recognized_personal_location(self):
         scan = snapshot(tuple((f'Users/Example/Downloads/a-{i}.jpg', 10) for i in range(3))+
                         tuple((f'unknown/a-{i}.jpg', 10) for i in range(3)), root='C:/')
