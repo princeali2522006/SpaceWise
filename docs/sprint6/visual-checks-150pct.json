@@ -1,0 +1,44 @@
+{
+  "generation_10000_ui_heartbeat_maximum_ms": 68.26130000990815,
+  "qt_model_bind_5000": {
+    "median_ms": 38.9664999966044,
+    "minimum_ms": 38.498499983688816,
+    "maximum_ms": 44.27480002050288,
+    "samples_ms": [
+      44.27480002050288,
+      38.9664999966044,
+      40.68390000611544,
+      38.82509999675676,
+      38.498499983688816
+    ],
+    "cpu_median_ms": 31.25,
+    "cpu_samples_ms": [
+      46.875,
+      31.25,
+      31.25,
+      46.875,
+      31.25
+    ]
+  },
+  "navigation_dispatch_and_events": {
+    "median_ms": 49.458350011263974,
+    "minimum_ms": 19.6429000061471,
+    "maximum_ms": 149.56960000563413,
+    "samples": 120
+  },
+  "layout_1180": {
+    "page_viewport_width": 986,
+    "content_width": 986,
+    "horizontal_page_scroll_max": 0
+  },
+  "layout_900": {
+    "page_viewport_width": 706,
+    "content_width": 706,
+    "horizontal_page_scroll_max": 0
+  },
+  "layout_1450": {
+    "page_viewport_width": 1256,
+    "content_width": 1256,
+    "horizontal_page_scroll_max": 0
+  }
+}

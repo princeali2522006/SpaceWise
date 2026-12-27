@@ -91,12 +91,12 @@ class ScanModeTests(unittest.TestCase):
 
     def test_all_original_navigation_pages_and_insights_remain_available(self) -> None:
         window = MainWindow()
-        self.assertEqual(len(window.pages), 7)
-        self.assertEqual(len(window.nav_buttons), 7)
+        self.assertEqual(len(window.pages), 8)
+        self.assertEqual(len(window.nav_buttons), 8)
         self.assertEqual([button.text() for button in window.nav_buttons],
-                         ["Overview", "Explorer", "Duplicates", "Cleanup", "Insights", "History", "Settings"])
+                         ["Overview", "Explorer", "Duplicates", "Cleanup", "Insights", "Organize", "History", "Settings"])
 
-        for index in range(7):
+        for index in range(8):
             window.nav_buttons[index].click()
             self.assertEqual(window.stack.currentIndex(), index)
             self.assertIs(window.stack.currentWidget(), window.pages[index])

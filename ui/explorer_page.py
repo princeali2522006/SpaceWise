@@ -189,6 +189,7 @@ class ScannedFilesProxyModel(QSortFilterProxyModel):
 
 class ExplorerPage(QWidget):
     cancel_scan_requested = Signal()
+    organize_requested = Signal(str)
 
     def __init__(self) -> None:
         super().__init__()
@@ -269,7 +270,10 @@ class ExplorerPage(QWidget):
         self.reveal_button.clicked.connect(self._reveal_selected)
         size_row.addWidget(self.copy_path_button)
         size_row.addWidget(self.reveal_button)
+        self.organize_button = QPushButton('Organization suggestion')
+        self.organize_button.clicked.connect(self._open_organization)
         layout.addLayout(size_row)
+        layout.addWidget(self.organize_button, 0, Qt.AlignmentFlag.AlignLeft)
         self.filter_status = QLabel()
         self.filter_status.setObjectName("mutedText")
         self.filter_status.setWordWrap(True)
@@ -652,6 +656,12 @@ class ExplorerPage(QWidget):
         enabled = self._selected_file() is not None
         self.copy_path_button.setEnabled(enabled)
         self.reveal_button.setEnabled(enabled)
+        self.organize_button.setEnabled(enabled)
+
+    def _open_organization(self):
+        file = self._selected_file()
+        if file is not None:
+            self.organize_requested.emit(file.path)
 
     def _copy_selected_path(self):
         from PySide6.QtWidgets import QApplication

@@ -42,6 +42,7 @@ from ui.explorer_page import ExplorerPage
 from ui.formatting import format_size
 from ui.history_page import HistoryPage
 from ui.insights_page import InsightsPage
+from ui.organize_page import OrganizePage
 from ui.placeholder_page import PlaceholderPage
 from ui.design import STYLESHEET
 from ui.components import nav_icon
@@ -54,10 +55,11 @@ SECTIONS = (
     ("Duplicates", "▢"),
     ("Cleanup", "♧"),
     ("Insights", ""),
+    ("Organize", ""),
     ("History", "◷"),
     ("Settings", "⚙"),
 )
-HISTORY_PAGE_INDEX = 5
+HISTORY_PAGE_INDEX = 6
 
 
 class _ChevronProxyStyle(QProxyStyle):
@@ -126,6 +128,7 @@ class MainWindow(QMainWindow):
         self.local_drives = discover_local_drives()
         self.nav_buttons: list[QPushButton] = []
         self._build_ui()
+        self.organize.set_context(None, database_path=self.history_database_path)
         self.dashboard.set_drives(self._drive_options())
         self._apply_styles()
 
@@ -152,6 +155,7 @@ class MainWindow(QMainWindow):
         self.duplicates = DuplicatesPage()
         self.cleanup = CleanupPage()
         self.insights = InsightsPage()
+        self.organize = OrganizePage()
         self.history = HistoryPage()
         self.pages = [
             self.dashboard,
@@ -159,6 +163,7 @@ class MainWindow(QMainWindow):
             self.duplicates,
             self.cleanup,
             self.insights,
+            self.organize,
             self.history,
             PlaceholderPage("Settings", "Application preferences will be available here."),
         ]
@@ -203,6 +208,10 @@ class MainWindow(QMainWindow):
         self.insights.navigate_requested.connect(self._navigate_insight)
         self.insights.open_history_requested.connect(self._open_insight_snapshot)
         self.insights.background_finished.connect(self._maybe_finish_close)
+        self.organize.background_finished.connect(self._maybe_finish_close)
+        self.organize.navigate_requested.connect(self._navigate_insight)
+        self.explorer.organize_requested.connect(self._inspect_organization)
+        self.insights.organize_requested.connect(lambda: self._navigate_insight('Organize', ''))
         self.dashboard.open_category_requested.connect(self.open_category_in_explorer)
         self.history.open_scan_requested.connect(self.open_historical_scan)
         self.history.rescan_requested.connect(self.rescan_historical_scan)
@@ -502,10 +511,17 @@ class MainWindow(QMainWindow):
         self._sync_insights()
 
     def _sync_insights(self):
+        self.organize.set_context(self.scan_result,
+            duplicates=None if self._is_historical_snapshot else self._insight_duplicates,
+            database_path=self.history_database_path, historical=self._is_historical_snapshot)
         self.insights.set_context(self.scan_result,
             duplicates=None if self._is_historical_snapshot else self._insight_duplicates,
             cleanup=None if self._is_historical_snapshot else self._insight_cleanup,
             database_path=self.history_database_path, historical=self._is_historical_snapshot)
+
+    def _inspect_organization(self, path):
+        self._navigate_insight('Organize', '')
+        self.organize.inspect_path(path)
 
     def _navigate_insight(self, destination, category):
         if destination == "Explorer" and category:
@@ -858,7 +874,7 @@ class MainWindow(QMainWindow):
     def _maybe_finish_close(self) -> None:
         if not self._close_after_scan:
             return
-        if self.insights.is_running() or self._scan_or_analysis_running() or any(
+        if self.organize.is_running() or self.insights.is_running() or self._scan_or_analysis_running() or any(
             worker.isRunning() for worker in self.history_workers
         ):
             return
@@ -915,10 +931,11 @@ class MainWindow(QMainWindow):
         )
         cleanup_running = self.cleanup_worker is not None and self.cleanup_worker.isRunning()
         history_running = any(worker.isRunning() for worker in self.history_workers)
-        insights_running = self.insights.is_running()
+        insights_running = self.insights.is_running() or self.organize.is_running()
         if scan_running or duplicates_running or cleanup_running or history_running or insights_running:
             self._close_after_scan = True
             self.insights.cancel()
+            self.organize.cancel()
             if scan_running:
                 self.scan_worker.cancel()
             if duplicates_running:

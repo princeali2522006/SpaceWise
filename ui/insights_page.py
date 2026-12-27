@@ -21,6 +21,7 @@ class InsightsPage(QWidget):
     navigate_requested = Signal(str, str)
     open_history_requested = Signal(int)
     background_finished = Signal()
+    organize_requested = Signal()
 
     def __init__(self):
         super().__init__()
@@ -51,6 +52,8 @@ class InsightsPage(QWidget):
         action_layout = QHBoxLayout(action_bar)
         action_layout.setContentsMargins(0, 0, 0, 0)
         action_layout.addWidget(self.refresh_button)
+        self.organize_button = QPushButton('Review organization suggestions')
+        self.organize_button.clicked.connect(self.organize_requested)
         self.cancel_refresh_button = QPushButton("Cancel refresh")
         self.cancel_refresh_button.clicked.connect(self.cancel)
         self.cancel_refresh_button.hide()
@@ -64,6 +67,7 @@ class InsightsPage(QWidget):
         layout.addWidget(self.activity)
         self.state_label = self._label("No scan data. Choose a location on Overview.")
         layout.addWidget(self.state_label)
+        layout.addWidget(self.organize_button, 0, Qt.AlignmentFlag.AlignLeft)
         metrics = QHBoxLayout()
         metrics.setSpacing(8)
         self.metric_values, self.metric_notes = {}, {}

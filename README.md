@@ -36,6 +36,9 @@ Compare earlier compatible snapshots using logical bytes, file-path counts, cate
 ### Scan History
 Automatically save completed scans, reopen historical results without rescanning, compare records from different scan times, and rescan locations when current information is needed.
 
+### Organization Plans
+Review category-based organization opportunities from a completed scan, customize virtual destinations, and save or export a plan. SpaceWise never executes a plan or creates its proposed folders. Metadata validation reports conflicts and uncertainty without changing source files.
+
 ### Background Scanning
 Run scans without freezing the interface, monitor progress, and cancel operations when necessary.
 
@@ -74,6 +77,7 @@ Development milestones include:
 - **Sprint 3.1:** Scanning backend architecture, fallback handling, and recursive-scanner optimization.
 - **Sprint 4:** Shared light UI, clearer navigation and filters, accessible feedback, and table resize fixes.
 - **Sprint 5 (ready for review):** Deterministic storage insights and compatible snapshot comparison.
+- **Sprint 6 (ready for review):** Read-only organization suggestions, virtual previews, saved plans and safe CSV reports. See the [implementation and verification report](docs/sprint6/REVIEW.md).
 
 **Current limitation:** SpaceWise uses recursive filesystem scanning. Fast NTFS/MFT enumeration has been investigated but is not yet implemented.
 

@@ -248,6 +248,11 @@ def nav_icon(index):
         painter.drawLine(9, 8, 12, 10)
         painter.drawLine(12, 10, 17, 4)
     elif index == 5:
+        painter.drawRoundedRect(2, 3, 6, 5, 1, 1)
+        painter.drawLine(5, 8, 5, 15)
+        painter.drawLine(5, 15, 11, 15)
+        painter.drawRoundedRect(11, 12, 7, 5, 1, 1)
+    elif index == 6:
         painter.drawEllipse(3, 3, 14, 14)
         painter.drawLine(10, 6, 10, 11)
         painter.drawLine(10, 11, 14, 11)

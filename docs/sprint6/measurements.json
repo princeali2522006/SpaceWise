@@ -1,0 +1,65 @@
+{
+  "synthetic_10000": {
+    "median_ms": 1795.2328999817837,
+    "minimum_ms": 699.5580999937374,
+    "maximum_ms": 3032.491000019945,
+    "samples_ms": [
+      699.5580999937374,
+      788.1415000010747,
+      1795.2328999817837,
+      3032.491000019945,
+      2065.5489999917336
+    ],
+    "peak_python_allocation_mib": 9.389700889587402,
+    "cpu_median_ms": 1265.625,
+    "cpu_samples_ms": [
+      687.5,
+      687.5,
+      1265.625,
+      1843.75,
+      1703.125
+    ]
+  },
+  "synthetic_50000": {
+    "median_ms": 12681.77269998705,
+    "minimum_ms": 9366.473300004145,
+    "maximum_ms": 21236.095600004774,
+    "samples_ms": [
+      21236.095600004774,
+      9366.473300004145,
+      12681.77269998705,
+      17876.427100010915,
+      12508.463699981803
+    ],
+    "peak_python_allocation_mib": 49.19345188140869,
+    "cpu_median_ms": 8203.125,
+    "cpu_samples_ms": [
+      8234.375,
+      7062.5,
+      7703.125,
+      8218.75,
+      8203.125
+    ]
+  },
+  "metadata_validation_100_temporary_files": {
+    "median_ms": 304.7223999747075,
+    "minimum_ms": 154.19269999256358,
+    "maximum_ms": 965.0134999828879,
+    "samples_ms": [
+      965.0134999828879,
+      304.7223999747075,
+      167.4119000090286,
+      154.19269999256358,
+      399.7656000137795
+    ],
+    "cpu_median_ms": 140.625,
+    "cpu_samples_ms": [
+      109.375,
+      171.875,
+      109.375,
+      156.25,
+      140.625
+    ]
+  },
+  "timing_note": "Five repeated timing samples rerun without concurrent test or benchmark jobs. Python allocation peaks measured separately under tracemalloc."
+}

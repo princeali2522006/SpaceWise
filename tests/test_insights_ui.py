@@ -36,7 +36,8 @@ class InsightsUITests(unittest.TestCase):
 
     def tearDown(self):
         self.page.cancel()
-        self.wait(lambda: not self.page.is_running())
+        self.window.organize.cancel()
+        self.wait(lambda: not self.page.is_running() and not self.window.organize.is_running())
         self.window.close()
         self.wait(lambda: not self.window.history_workers)
         self.window.deleteLater()
@@ -64,9 +65,9 @@ class InsightsUITests(unittest.TestCase):
         self.assertIn('No scan data', self.page.state_label.text())
         self.assertIsNone(self.window.scan_worker)
         self.assertFalse(Path(self.database).exists())
-        self.assertEqual(HISTORY_PAGE_INDEX, 5)
+        self.assertEqual(HISTORY_PAGE_INDEX, 6)
         self.assertEqual([button.text() for button in self.window.nav_buttons],
-                         ['Overview', 'Explorer', 'Duplicates', 'Cleanup', 'Insights', 'History', 'Settings'])
+                         ['Overview', 'Explorer', 'Duplicates', 'Cleanup', 'Insights', 'Organize', 'History', 'Settings'])
 
     def test_completed_scan_generates_once_and_navigation_does_not_recompute(self):
         scan = snapshot((('movie.mp4', 3*GIB), ('archive.zip', GIB)))
